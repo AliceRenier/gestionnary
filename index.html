@@ -445,7 +445,7 @@ a.prow{text-decoration:none}
   input,select,textarea{font-size:16px}
 }
 
-/* V1.3.1 iPhone */
+/* V1.3.2 iPhone */
 input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-height:42px;display:block;line-height:1.3;text-align:left;font-family:inherit;color:var(--ink)}
 input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0}
 .f{min-width:0}
@@ -716,7 +716,7 @@ function icsDate(val,params){
 }
 function icsDur(s){const m=String(s||'').match(/P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?/);if(!m)return 3600000;return ((+m[1]||0)*7*1440+(+m[2]||0)*1440+(+m[3]||0)*60+(+m[4]||0))*60000+(+m[5]||0)*1000;}
 function expandICS(text){
-  const evs=parseICS(text);const lo=addDays(new Date(),-14),hi=addDays(new Date(),190);
+  const evs=parseICS(text);const lo=addDays(new Date(),-30),hi=addDays(new Date(),1100);
   const overridden={};evs.filter(e=>e.rid&&e.uid).forEach(e=>{const r=icsDate(e.rid,{});if(r&&r.d)(overridden[e.uid]=overridden[e.uid]||new Set()).add(r.d.getTime());});
   const out=[];let skippedAllDay=0;
   for(const e of evs){
@@ -742,12 +742,12 @@ function expandICS(text){
         wk=addDays(wk,7*interval);
       }
     }else if(R.FREQ==='DAILY'){
-      let d=new Date(base);for(let g=0;g<1200;g++){if(stop(d))break;n++;push(d);d=addDays(d,interval);}
+      let d=new Date(base);for(let g=0;g<4000;g++){if(stop(d))break;n++;push(d);d=addDays(d,interval);}
     }else if(R.FREQ==='MONTHLY'){
-      let d=new Date(base);for(let g=0;g<60;g++){if(stop(d))break;n++;push(d);d=new Date(d.getFullYear(),d.getMonth()+interval,base.getDate(),base.getHours(),base.getMinutes());}
+      let d=new Date(base);for(let g=0;g<240;g++){if(stop(d))break;n++;push(d);d=new Date(d.getFullYear(),d.getMonth()+interval,base.getDate(),base.getHours(),base.getMinutes());}
     }else push(s.d);
   }
-  return {events:out.slice(0,4000),skippedAllDay};
+  return {events:out.slice(0,10000),skippedAllDay};
 }
 
 /* ---------- Exports ---------- */
@@ -780,7 +780,7 @@ function render(){
   applySeason();renderShell();
   const app=document.getElementById('app');
   const f={accueil:vAccueil,semaine:vSemaine,poser:vPoser,prioriser:vPrioriser,planifier:vPlanifier,proteger:vProteger,progresser:vProgresser,reglages:vReglages}[ui.view]||vSemaine;
-  app.innerHTML=f()+`<p class="foot">Gestionnary V1.3.1 · tes données restent dans ce navigateur${drive.meta.linked&&driveAvailable()?' et dans ton Google Drive':''}${storageOK?'':' (stockage indisponible : pense à exporter ta sauvegarde)'} · méthode fondée sur des travaux publiés, cités dans chaque section${inViewer?'':' · <a href="confidentialite.html" style="color:inherit">Confidentialité</a>'}.</p>`;
+  app.innerHTML=f()+`<p class="foot">Gestionnary V1.3.2 · tes données restent dans ce navigateur${drive.meta.linked&&driveAvailable()?' et dans ton Google Drive':''}${storageOK?'':' (stockage indisponible : pense à exporter ta sauvegarde)'} · méthode fondée sur des travaux publiés, cités dans chaque section${inViewer?'':' · <a href="confidentialite.html" style="color:inherit">Confidentialité</a>'}.</p>`;
 }
 const why=(t)=>`<p class="why"><b>Pourquoi</b><span>${t}</span></p>`;
 function demoBanner(){return state.demo?`<div class="banner"><p><strong>Semaine d'exemple.</strong> Tout ce que tu vois appartient à Camille, une étudiante fictive qui lance sa marque de tote bags. Explore, puis pars de ta propre semaine.</p><button class="btn primary" data-act="start">Commencer avec mes données</button></div>`:'';}
@@ -1208,7 +1208,7 @@ const A={
     let added=0,allDay=0;const seen=new Set(state.events.filter(e=>e.key).map(e=>e.key));
     for(const tx of texts){if(!/BEGIN:VCALENDAR/i.test(tx)){toast('Ce contenu ne ressemble pas à un fichier .ics.');continue;}const r=expandICS(tx);allDay+=r.skippedAllDay;for(const e of r.events){if(seen.has(e.key))continue;seen.add(e.key);state.events.push(e);added++;}}
     if(added)state.events=state.events.filter(e=>e.src!=='demo');
-    save();render();toast(added?`${added} événement${added>1?'s':''} importé${added>1?'s':''}${allDay?` (${allDay} journée${allDay>1?'s':''} entière${allDay>1?'s':''} ignorée${allDay>1?'s':''})`:''}`:'Aucun nouvel événement trouvé sur les 12 prochaines semaines.');
+    save();render();toast(added?`${added} événement${added>1?'s':''} importé${added>1?'s':''}${allDay?` (${allDay} journée${allDay>1?'s':''} entière${allDay>1?'s':''} ignorée${allDay>1?'s':''})`:''}`:'Aucun nouvel événement trouvé (tout est déjà importé ou au-delà de 3 ans).');
   },
   icsClear:()=>{state.events=state.events.filter(e=>e.src!=='ics');save();render();toast('Agenda importé effacé');},
   bkExport:()=>{saveFile('gestionnary-sauvegarde-'+ymd(new Date())+'.json',JSON.stringify(state),'application/json');},
