@@ -53,7 +53,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .wrap{max-width:1200px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 
 /* En-tête */
-.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+.top{position:sticky;top:0;padding-top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
 .top .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-block:12px 0}
 .brand{font-family:var(--f-display);font-weight:700;font-size:20px;letter-spacing:-.01em;display:flex;align-items:baseline;gap:10px}
 .brand .dot{width:10px;height:10px;border-radius:50%;background:var(--accent);display:inline-block;transform:translateY(-1px)}
@@ -442,9 +442,17 @@ a.prow{text-decoration:none}
   .prow{grid-template-columns:44px 10px 1fr}
   .prow .t i{display:none}
   .prow .ti{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-  .modal{max-height:calc(100dvh - 24px);overflow:auto}
   input,select,textarea{font-size:16px}
 }
+
+/* V1.3.1 iPhone */
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-height:42px;display:block;line-height:1.3;text-align:left;font-family:inherit;color:var(--ink)}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0}
+.f{min-width:0}
+.modal footer{flex-wrap:wrap}
+@media (hover:none){.btn:hover,.mchip:hover,.prow:hover{filter:none}}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{overscroll-behavior-y:none}
 </style>
 </head>
 <body>
@@ -772,7 +780,7 @@ function render(){
   applySeason();renderShell();
   const app=document.getElementById('app');
   const f={accueil:vAccueil,semaine:vSemaine,poser:vPoser,prioriser:vPrioriser,planifier:vPlanifier,proteger:vProteger,progresser:vProgresser,reglages:vReglages}[ui.view]||vSemaine;
-  app.innerHTML=f()+`<p class="foot">Gestionnary V1.3 · tes données restent dans ce navigateur${drive.meta.linked&&driveAvailable()?' et dans ton Google Drive':''}${storageOK?'':' (stockage indisponible : pense à exporter ta sauvegarde)'} · méthode fondée sur des travaux publiés, cités dans chaque section${inViewer?'':' · <a href="confidentialite.html" style="color:inherit">Confidentialité</a>'}.</p>`;
+  app.innerHTML=f()+`<p class="foot">Gestionnary V1.3.1 · tes données restent dans ce navigateur${drive.meta.linked&&driveAvailable()?' et dans ton Google Drive':''}${storageOK?'':' (stockage indisponible : pense à exporter ta sauvegarde)'} · méthode fondée sur des travaux publiés, cités dans chaque section${inViewer?'':' · <a href="confidentialite.html" style="color:inherit">Confidentialité</a>'}.</p>`;
 }
 const why=(t)=>`<p class="why"><b>Pourquoi</b><span>${t}</span></p>`;
 function demoBanner(){return state.demo?`<div class="banner"><p><strong>Semaine d'exemple.</strong> Tout ce que tu vois appartient à Camille, une étudiante fictive qui lance sa marque de tote bags. Explore, puis pars de ta propre semaine.</p><button class="btn primary" data-act="start">Commencer avec mes données</button></div>`:'';}
