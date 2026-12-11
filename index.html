@@ -445,7 +445,7 @@ a.prow{text-decoration:none}
   input,select,textarea{font-size:16px}
 }
 
-/* V1.4 iPhone */
+/* V1.5 iPhone */
 input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-height:42px;display:block;line-height:1.3;text-align:left;font-family:inherit;color:var(--ink)}
 input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0}
 .f{min-width:0}
@@ -780,7 +780,7 @@ function render(){
   applySeason();renderShell();
   const app=document.getElementById('app');
   const f={accueil:vAccueil,semaine:vSemaine,poser:vPoser,prioriser:vPrioriser,planifier:vPlanifier,proteger:vProteger,progresser:vProgresser,reglages:vReglages}[ui.view]||vSemaine;
-  app.innerHTML=f()+`<p class="foot">Gestionnary V1.4 · tes données restent dans ce navigateur${drive.meta.linked&&driveAvailable()?' et dans ton Google Drive':''}${storageOK?'':' (stockage indisponible : pense à exporter ta sauvegarde)'} · méthode fondée sur des travaux publiés, cités dans chaque section${inViewer?'':' · <a href="confidentialite.html" style="color:inherit">Confidentialité</a>'}.</p>`;
+  app.innerHTML=f()+`<p class="foot">Gestionnary V1.5 · tes données restent dans ce navigateur${drive.meta.linked&&driveAvailable()?' et dans ton Google Drive':''}${storageOK?'':' (stockage indisponible : pense à exporter ta sauvegarde)'} · méthode fondée sur des travaux publiés, cités dans chaque section${inViewer?'':' · <a href="confidentialite.html" style="color:inherit">Confidentialité</a>'}.</p>`;
 }
 const why=(t)=>`<p class="why"><b>Pourquoi</b><span>${t}</span></p>`;
 function demoBanner(){return state.demo?`<div class="banner"><p><strong>Semaine d'exemple.</strong> Tout ce que tu vois appartient à Camille, une étudiante fictive qui lance sa marque de tote bags. Explore, puis pars de ta propre semaine.</p><button class="btn primary" data-act="start">Commencer avec mes données</button></div>`:'';}
@@ -928,7 +928,7 @@ function vSemaine(){
     <div class="stat"><span class="k">Prochain bilan</span><span class="v ${nb<=0?'warn':''}">${nb<=0?'à faire':'dans '+nb+' j'}</span></div>
   </div>
   <div class="weekbar"><div class="weeknav">${calSwitch()}<button class="ico" data-act="wk" data-d="-1" aria-label="Semaine précédente">‹</button><span class="lbl">${fdate(ws)} – ${fdate(we)}</span><button class="ico" data-act="wk" data-d="1" aria-label="Semaine suivante">›</button><button class="btn sm ghost" data-act="wk" data-d="0">Aujourd'hui</button></div>
-  <div class="legend"><span><span class="sw"><b style="background:#4F5BD5"></b><b style="background:#0E9384"></b><b style="background:#D9467A"></b><b style="background:#B7791F"></b></span>Agenda (une couleur par cours)</span><span><i style="background:#17805A"></i>Job</span><span><i style="background:#E8590C"></i>Sport</span><span><i style="background:var(--meal)"></i>Repas</span><span><i style="background:var(--sleep)"></i>Sommeil</span><span><i style="background:repeating-linear-gradient(90deg,var(--muted) 0 3px,transparent 3px 6px);height:2px;vertical-align:3px"></i>Trajet</span><span><i style="border:1.5px dashed var(--accent)"></i>Proposé</span><span><i style="background:var(--accent)"></i>Validé</span></div></div>
+  <div class="legend"><span><span class="sw"><b style="background:#4F5BD5"></b><b style="background:#0E9384"></b><b style="background:#D9467A"></b><b style="background:#B7791F"></b></span>Agenda (couleurs : Réglages › Mes couleurs)</span><span><i style="background:#17805A"></i>Job</span><span><i style="background:#E8590C"></i>Sport</span><span><i style="background:var(--meal)"></i>Repas</span><span><i style="background:var(--sleep)"></i>Sommeil</span><span><i style="background:repeating-linear-gradient(90deg,var(--muted) 0 3px,transparent 3px 6px);height:2px;vertical-align:3px"></i>Trajet</span><span><i style="border:1.5px dashed var(--accent)"></i>Proposé</span><span><i style="background:var(--accent)"></i>Validé</span></div></div>
   <div class="weekwrap"><div class="week" style="--hourpx:${60*PX}px"><div class="corner"></div>${heads}${allDayRow(days)}<div class="hours" style="height:${H}px">${hours.join('')}</div>${cols.replace(/class="col/g,`style="height:${H}px" class="col`)}</div></div>
   ${why('Décider à l\'avance quand et où tu agis a un effet moyen à fort sur l\'atteinte des objectifs (Gollwitzer & Sheeran, 2006). Chaque durée reçoit une marge de '+effMargin()+' % : on sous-estime toujours, 34 jours prévus pour 55 réels sur un mémoire (Buehler, Griffin & Ross, 1994). Ton sommeil est bloqué en premier : 7 à 9 h recommandées à ton âge (Hirshkowitz et al., 2015).')}
   </section>`;
@@ -1791,6 +1791,7 @@ function alertsCard(){
 /* ---------- Après chaque rendu ---------- */
 function postRender(){
   renderBnav();
+  try{jumpPost();}catch(e){}
   if(ui.view==='semaine'&&(ui.cal||'semaine')==='semaine'&&isMobileCal()){
     const w=document.querySelector('.weekwrap'),t=document.querySelector('.dh.today');
     if(w&&t&&!ui.scrolledWeek){w.scrollLeft=Math.max(0,t.offsetLeft-48);ui.scrolledWeek=ymd(ui.weekStart);}
@@ -1814,7 +1815,7 @@ Object.assign(A,{
   },
 });
 
-/* ---------- V1.4 : étiquettes de couleur, trajet et note sur un événement ---------- */
+/* ---------- V1.5 : étiquettes de couleur, trajet et note sur un événement ---------- */
 const TAG_COLORS=['#D9467A','#C0392B','#E8590C','#B7791F','#5F8D1E','#17805A','#0E9384','#2F80ED','#4F5BD5','#9B51E0','#6D4C41','#8A8F98'];
 (function(){const st=document.createElement('style');st.textContent=`
 .tagpick{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
@@ -1884,6 +1885,61 @@ Object.assign(A,{
   tagDel:el=>{const n=String(el.dataset.n).toLowerCase();state.tags=(state.tags||[]).filter(t=>t.name.toLowerCase()!==n);state.events.forEach(e=>{if(e.tag&&e.tag.toLowerCase()===n)delete e.tag;});ui._hk=null;save();render();toast('Couleur retirée : retour en automatique');},
   tagAdd:()=>{const i=document.getElementById('t_name');const v=i&&i.value.trim();if(!v){toast('Donne un nom à ta couleur.');return;}const used=new Set((state.tags||[]).map(t=>t.hex));upsertTag(v,TAG_COLORS.find(c=>!used.has(c))||TAG_COLORS[0]);save();render();toast('Couleur ajoutée : choisis sa teinte');}
 });
+
+/* ---------- V1.5 : mini-calendrier « Aller à une date » ---------- */
+(function(){const st=document.createElement('style');st.textContent=`
+.weeknav .lbl.jumpable{cursor:pointer;border-radius:999px;padding:6px 10px;border:1px solid var(--line);background:var(--surface);white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.weeknav .lbl.jumpable:hover{border-color:var(--ink)}
+.weeknav .lbl.jumpable svg{width:15px;height:15px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8}
+.jumpmodal{max-width:380px}
+.jhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.jhead b{font-size:17px;text-transform:capitalize}
+.jgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
+.jgrid .wd{font-size:11px;color:var(--muted);padding:4px 0;font-weight:600}
+.jgrid button{border:0;background:none;font:inherit;color:var(--ink);padding:6px 0 4px;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:44px}
+.jgrid button:hover{background:var(--surface-2)}
+.jgrid button.out{color:var(--muted);opacity:.55}
+.jgrid button .n{width:30px;height:30px;line-height:30px;border-radius:50%;font-size:15px}
+.jgrid button.today .n{background:var(--accent);color:var(--on-accent,#fff);font-weight:700}
+.jgrid button.sel .n{box-shadow:0 0 0 2px var(--ink)}
+.jgrid .dots{display:flex;gap:2px;height:5px}
+.jgrid .dots i{width:5px;height:5px;border-radius:50%;background:var(--h)}
+.jquick{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+@keyframes jflash{0%{background:color-mix(in srgb,var(--accent) 22%,transparent)}100%{background:transparent}}
+.jumpflash{animation:jflash 1.6s ease-out}
+`;document.head.appendChild(st);})();
+const JICON='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>';
+function jumpFocus(){const c=ui.cal||'semaine';if(c==='mois')return ui.mSel||ymd(ui.monthStart||new Date());if(c==='semaine'){const n=new Date(),ws=ui.weekStart;return (n>=ws&&n<addDays(ws,7))?ymd(n):ymd(ws);}return ymd(new Date());}
+function openJump(){
+  if(!ui.jm){const f=pdate(jumpFocus());ui.jm=new Date(f.getFullYear(),f.getMonth(),1);}
+  const m=ui.jm,first=sow(m),today=ymd(new Date()),sel=jumpFocus();
+  let cells='';
+  for(let i=0;i<42;i++){const d=addDays(first,i),k=ymd(d);if(i===35&&d.getMonth()!==m.getMonth())break;
+    const it=itemsOn(k).slice(0,3);
+    const dots=it.map(x=>`<i style="--h:${x.k==='slot'?'var(--accent)':evHue(x.title,x.id)}"></i>`).join('');
+    cells+=`<button type="button" class="${d.getMonth()!==m.getMonth()?'out':''} ${k===today?'today':''} ${k===sel?'sel':''}" data-act="jumpTo" data-d="${k}" aria-label="${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}"><span class="n">${d.getDate()}</span><span class="dots">${dots}</span></button>`;}
+  document.getElementById('modalroot').innerHTML=`<div class="scrim" data-act="closeModal"><div class="modal jumpmodal" role="dialog" aria-modal="true" aria-label="Aller à une date">
+  <div class="jhead"><button class="ico" data-act="jumpM" data-d="-1" aria-label="Mois précédent">‹</button><b>${MONTHS[m.getMonth()]} ${m.getFullYear()}</b><button class="ico" data-act="jumpM" data-d="1" aria-label="Mois suivant">›</button></div>
+  <div class="jgrid">${['L','M','M','J','V','S','D'].map(x=>`<span class="wd">${x}</span>`).join('')}${cells}</div>
+  <div class="jquick"><button class="btn sm" data-act="jumpTo" data-d="${today}">Aujourd'hui</button><button class="btn sm ghost" data-act="jumpTo" data-d="${ymd(addDays(sow(new Date()),7))}">Semaine prochaine</button><button class="btn sm ghost" data-act="jumpM" data-d="12" aria-label="Même mois l'an prochain">+1 an</button><button class="btn sm ghost" data-act="closeModal" style="margin-left:auto">Fermer</button></div>
+  </div></div>`;
+}
+Object.assign(A,{
+  jump:()=>{ui.jm=null;openJump();},
+  jumpM:el=>{const d=+el.dataset.d;ui.jm=new Date(ui.jm.getFullYear(),ui.jm.getMonth()+d,1);openJump();},
+  jumpTo:el=>{const k=el.dataset.d,d=pdate(k);closeModal();ui.jm=null;
+    if((ui.cal||'semaine')==='mois'){ui.monthStart=new Date(d.getFullYear(),d.getMonth(),1);ui.mSel=k;}
+    else{ui.cal='semaine';try{sessionStorage.setItem('gestionnary.cal','semaine');}catch(e){}ui.weekStart=sow(d);ui.jumpDay=k;}
+    if(ui.view!=='semaine')ui.view='semaine';render();}
+});
+function jumpPost(){
+  if(ui.view!=='semaine')return;
+  document.querySelectorAll('.weeknav .lbl').forEach(l=>{if(l.dataset.act)return;l.dataset.act='jump';l.setAttribute('role','button');l.setAttribute('tabindex','0');l.setAttribute('aria-label','Aller à une date : '+l.textContent);l.classList.add('jumpable');l.insertAdjacentHTML('afterbegin',JICON);});
+  if((ui.cal||'semaine')==='liste'){const sg=document.querySelector('.view .seg');if(sg&&!document.querySelector('[data-jumpbtn]'))sg.insertAdjacentHTML('afterend',`<button class="btn sm ghost" data-act="jump" data-jumpbtn="1" style="margin-left:6px">${JICON.replace('<svg','<svg style="width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;vertical-align:-2px"')} Aller à une date</button>`);}
+  if(ui.jumpDay){const k=ui.jumpDay;ui.jumpDay=null;const d=pdate(k);const idx=dayIdx(d);const heads=document.querySelectorAll('.dh'),col=document.querySelector(`.col[data-day="${k}"]`);
+    const w=document.querySelector('.weekwrap');if(w&&heads[idx]&&isMobileCal()){w.scrollLeft=Math.max(0,heads[idx].offsetLeft-48);ui.scrolledWeek=ymd(ui.weekStart);}
+    [heads[idx],col].forEach(x=>{if(x){x.classList.remove('jumpflash');void x.offsetWidth;x.classList.add('jumpflash');}});}
+}
 
 /* ---------- Démarrage ---------- */
 function seedValidate(){const lim=ymd(addDays(new Date(),1));state.slots.forEach(s=>{if(s.status==='proposed'&&s.start.slice(0,10)<=lim)s.status='validated';});}
