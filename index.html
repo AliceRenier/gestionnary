@@ -445,7 +445,7 @@ a.prow{text-decoration:none}
   input,select,textarea{font-size:16px}
 }
 
-/* V1.3.2 iPhone */
+/* V1.4 iPhone */
 input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-height:42px;display:block;line-height:1.3;text-align:left;font-family:inherit;color:var(--ink)}
 input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0}
 .f{min-width:0}
@@ -528,7 +528,7 @@ function makeDemo(){
   st.degraded={on:false,lostDays:[]};
   return st;
 }
-function normalize(s){const b=blank();const o=Object.assign(b,s||{});o.settings=Object.assign(defSettings(),(s&&s.settings)||{});['events','inbox','tasks','milestones','slots','fiches','voyants','premortem','carnet'].forEach(k=>{if(!Array.isArray(o[k]))o[k]=[];});if(!o.profile||typeof o.profile!=='object')o.profile={name:'',project:'',pitch:''};if(!o.degraded||typeof o.degraded!=='object')o.degraded={on:false,lostDays:[]};if(!Array.isArray(o.degraded.lostDays))o.degraded.lostDays=[];return o;}
+function normalize(s){const b=blank();const o=Object.assign(b,s||{});o.settings=Object.assign(defSettings(),(s&&s.settings)||{});['events','inbox','tasks','milestones','slots','fiches','voyants','premortem','carnet'].forEach(k=>{if(!Array.isArray(o[k]))o[k]=[];});if(!o.profile||typeof o.profile!=='object')o.profile={name:'',project:'',pitch:''};if(!o.degraded||typeof o.degraded!=='object')o.degraded={on:false,lostDays:[]};if(!Array.isArray(o.degraded.lostDays))o.degraded.lostDays=[];if(!Array.isArray(o.tags))o.tags=[];return o;}
 let state=null;let storageOK=true;
 try{const raw=localStorage.getItem(KEY);state=raw?normalize(JSON.parse(raw)):null;}catch(e){storageOK=false;}
 const firstRun=!state;
@@ -625,7 +625,7 @@ function dayBlocks(date){
   else items.push({k:'sleep',s:bed,e:wake,label:'Sommeil'});
   for(const m of S.meals){if(m.on){const s=toMin(m.start);items.push({k:'meal',s,e:s+Number(m.dur||0),label:m.label});}}
   const ds=new Date(date.getFullYear(),date.getMonth(),date.getDate()),de=addDays(ds,1);
-  for(const ev of state.events){if(ev.allDay)continue;const s=plocal(ev.start),e=plocal(ev.end);if(e>ds&&s<de){items.push({k:'event',s:s<ds?0:s.getHours()*60+s.getMinutes(),e:e>=de?1440:e.getHours()*60+e.getMinutes(),label:ev.title,id:ev.id});}}
+  for(const ev of state.events){if(ev.allDay)continue;const s=plocal(ev.start),e=plocal(ev.end);if(e>ds&&s<de){const bs=s<ds?0:s.getHours()*60+s.getMinutes(),be=e>=de?1440:e.getHours()*60+e.getMinutes();items.push({k:'event',s:bs,e:be,label:ev.title,id:ev.id,note:!!ev.note});const tb=Number(ev.tb)||0,ta=Number(ev.ta)||0;if(tb&&s>=ds)items.push({k:'commute',s:Math.max(0,bs-tb),e:bs,label:'Trajet aller · '+ev.title});if(ta&&e<de)items.push({k:'commute',s:be,e:Math.min(1440,be+ta),label:'Trajet retour · '+ev.title});}}
   for(const r of S.recurring){if(r.days&&r.days.includes(di))items.push({k:'life',kind:r.kind,s:toMin(r.start),e:toMin(r.end),label:r.label});}
   const anchors=items.filter(x=>x.k==='event'||(x.k==='life'&&x.kind==='job'));
   if(anchors.length&&Number(S.commute)>0){const f=Math.min(...anchors.map(x=>x.s)),l=Math.max(...anchors.map(x=>x.e)),c=Number(S.commute);items.push({k:'commute',s:Math.max(0,f-c),e:f,label:'Trajet'});items.push({k:'commute',s:l,e:Math.min(1440,l+c),label:'Trajet'});}
@@ -780,7 +780,7 @@ function render(){
   applySeason();renderShell();
   const app=document.getElementById('app');
   const f={accueil:vAccueil,semaine:vSemaine,poser:vPoser,prioriser:vPrioriser,planifier:vPlanifier,proteger:vProteger,progresser:vProgresser,reglages:vReglages}[ui.view]||vSemaine;
-  app.innerHTML=f()+`<p class="foot">Gestionnary V1.3.2 · tes données restent dans ce navigateur${drive.meta.linked&&driveAvailable()?' et dans ton Google Drive':''}${storageOK?'':' (stockage indisponible : pense à exporter ta sauvegarde)'} · méthode fondée sur des travaux publiés, cités dans chaque section${inViewer?'':' · <a href="confidentialite.html" style="color:inherit">Confidentialité</a>'}.</p>`;
+  app.innerHTML=f()+`<p class="foot">Gestionnary V1.4 · tes données restent dans ce navigateur${drive.meta.linked&&driveAvailable()?' et dans ton Google Drive':''}${storageOK?'':' (stockage indisponible : pense à exporter ta sauvegarde)'} · méthode fondée sur des travaux publiés, cités dans chaque section${inViewer?'':' · <a href="confidentialite.html" style="color:inherit">Confidentialité</a>'}.</p>`;
 }
 const why=(t)=>`<p class="why"><b>Pourquoi</b><span>${t}</span></p>`;
 function demoBanner(){return state.demo?`<div class="banner"><p><strong>Semaine d'exemple.</strong> Tout ce que tu vois appartient à Camille, une étudiante fictive qui lance sa marque de tote bags. Explore, puis pars de ta propre semaine.</p><button class="btn primary" data-act="start">Commencer avec mes données</button></div>`:'';}
@@ -887,7 +887,7 @@ function vSemaine(){
   const KH={job:'#17805A',sport:'#E8590C',libre:'#0E9384'};
   const norm=t=>String(t||'').replace(/^\s*\[[^\]]*\]\s*/,'').trim().toLowerCase();
   const seenT=[];days.forEach(d=>dayBlocks(d).forEach(b=>{if(b.k==='event'){const t=norm(b.label);if(!seenT.includes(t))seenT.push(t);}}));
-  const hueOf=b=>b.k==='life'?(KH[b.kind]||'#7C5C99'):evHue(b.label);
+  const hueOf=b=>b.k==='life'?(KH[b.kind]||'#7C5C99'):evHue(b.label,b.id);
   const layout=items=>{const it=items.slice().sort((a,b)=>a.s-b.s||b.e-a.e);let cl=[],clEnd=-1;const flush=()=>{const lanes=[];cl.forEach(x=>{let i=lanes.findIndex(end=>end<=x.s);if(i<0){i=lanes.length;lanes.push(0);}lanes[i]=x.e;x.lane=i;});cl.forEach(x=>x.n=lanes.length);cl=[];};for(const x of it){if(cl.length&&x.s>=clEnd){flush();clEnd=-1;}cl.push(x);clEnd=Math.max(clEnd,x.e);}if(cl.length)flush();return it;};
   const cols=days.map(d=>{
     const key=ymd(d),isToday=key===ymd(now),lost=lostSet.has(key);
@@ -897,7 +897,7 @@ function vSemaine(){
       const tip=`${esc(b.label)} · ${hm(b.s)}–${hm(b.e%1440)}`;
       if(b.k==='sleep')return `<div class="bg sleep" style="top:${c.top}px;height:${c.h}px" title="${tip}">${c.h>=28?'☾ Sommeil':''}</div>`;
       if(b.k==='meal')return `<div class="bg meal" style="top:${c.top}px;height:${c.h}px" title="${tip}">${c.h>=14?esc(b.label):''}</div>`;
-      return `<div class="bg commute" style="top:${c.top}px;height:${c.h}px" title="${tip}"></div>`;}).join('');
+      const trip=/^Trajet (aller|retour)/.test(b.label);return `<div class="bg commute${trip?' trip':''}" style="top:${c.top}px;height:${c.h}px" title="${tip}">${trip&&c.h>=12?'🚶 '+(b.e-b.s)+' min':''}</div>`;}).join('');
     const fg=layout(all.filter(b=>b.k==='event'||b.k==='life'||b.k==='slot')).map(b=>{const c=clip(b);if(!c)return '';
       const h=Math.max(18,c.h),pos=`top:${c.top}px;height:${h}px;left:calc(${b.lane}*100%/${b.n} + 3px);width:calc(100%/${b.n} - 6px)`;
       const tm=`${hm(b.s)}–${hm(b.e%1440)}`,tip=`${esc(b.label)} · ${tm}`,sm=h<34?' sm':'';
@@ -906,7 +906,7 @@ function vSemaine(){
         const acts=b.status==='proposed'?`<button data-act="slotok" data-id="${b.id}" aria-label="Valider ce créneau" title="Valider">✓</button><button data-act="slotno" data-id="${b.id}" aria-label="Retirer ce créneau" title="Retirer">✕</button>`:(past&&!b.outcome?`<button data-act="slotdone" data-id="${b.id}" aria-label="Créneau tenu" title="Fait">✓</button><button data-act="slotmiss" data-id="${b.id}" aria-label="Pas fait : replacer" title="Pas fait : replacer">↻</button>`:(b.outcome==='done'?'':`<button data-act="slotno" data-id="${b.id}" aria-label="Retirer ce créneau" title="Retirer">✕</button>`));
         return `<div class="blk slot ${b.status}${sm}${b.outcome==='done'?' tenu':''}" style="${pos}" title="${tip}" data-act="slotedit" data-id="${b.id}" data-drag="1" data-kind="slot" data-s="${b.s}" data-e="${b.e}"><span class="t">${esc(b.label)}</span>${h>=40?`<span class="tm">${tm}</span>`:''}<span class="acts">${acts}</span></div>`;
       }
-      return `<div class="blk ev${sm}" style="${pos};--h:${hueOf(b)}" title="${tip}" ${b.k==='event'?`data-act="evedit" data-id="${b.id}" data-drag="1" data-kind="event" data-s="${b.s}" data-e="${b.e}"`:'data-act="lifeinfo"'}><span class="t">${esc(b.label)}</span>${h>=44?`<span class="tm">${tm}</span>`:''}</div>`;
+      return `<div class="blk ev${sm}" style="${pos};--h:${hueOf(b)}" title="${tip}" ${b.k==='event'?`data-act="evedit" data-id="${b.id}" data-drag="1" data-kind="event" data-s="${b.s}" data-e="${b.e}"`:'data-act="lifeinfo"'}><span class="t">${b.note?'📍 ':''}${esc(b.label)}</span>${h>=44?`<span class="tm">${tm}</span>`:''}</div>`;
     }).join('');
     const nm=now.getHours()*60+now.getMinutes();
     const nowLine=isToday&&nm>=D0&&nm<=D1?`<div class="nowline" style="top:${(nm-D0)*PX}px"></div>`:'';
@@ -917,7 +917,7 @@ function vSemaine(){
   return `<section class="view">
   ${demoBanner()}
   ${state.degraded.on?`<div class="banner warn"><p><strong>Mode dégradé actif.</strong> ${state.degraded.lostDays.length} jour(s) perdu(s) : seules tes tâches non négociables sont planifiées.</p><button class="btn" data-act="degoff">Revenir au mode normal</button></div>`:''}
-  <div class="head"><div class="titles"><h1><span class="hl">Ma semaine</span></h1><p class="lead">Ton agenda, tes besoins de base et tes tâches importantes au même endroit. Les créneaux en pointillés sont des propositions : c'est toi qui valides. Clique sur un espace libre pour ajouter un rendez-vous, sur un bloc pour le modifier, ou fais-le glisser.</p></div>
+  <div class="head"><div class="titles"><h1><span class="hl">Ma semaine</span></h1><p class="lead">Ton agenda, tes besoins de base et tes tâches importantes au même endroit. Les créneaux en pointillés sont des propositions de Gestionnary pour avancer tes tâches : ✓ pour le garder (il devient un vrai rendez-vous avec toi-même), ✕ pour le refuser. Clique sur un espace libre pour ajouter un rendez-vous, sur un bloc pour le modifier, ou fais-le glisser.</p></div>
   <div class="row"><button class="btn primary" data-act="propose">Proposer mes créneaux</button><button class="btn" data-act="valall" ${pro.length?'':'disabled'}>Tout valider</button><button class="btn" data-act="evnew">+ Rendez-vous</button><button class="btn" data-act="ritual">Préparer ma semaine</button><button class="btn" data-act="exportics" title="Fichier agenda avec un rappel 10 min avant chaque créneau">Ajouter à mon agenda (rappels)</button><button class="btn ghost" data-act="exportcsv">Export CSV Google</button></div></div>
   <div class="stats">
     <div class="stat"><span class="k">Validé cette semaine</span><span class="v">${dur(val.reduce((a,s)=>a+slotMin(s),0))}</span></div>
@@ -1080,6 +1080,7 @@ function vReglages(){
   <label class="f">Ou colle le contenu du fichier<textarea id="icstext" rows="3" placeholder="BEGIN:VCALENDAR…"></textarea></label>
   <div class="row"><button class="btn primary" data-act="icsImport">Importer</button>${nIcs?'<button class="btn ghost danger" data-act="icsClear">Effacer l\'agenda importé</button>':''}</div>
   <details class="small"><summary class="muted" style="cursor:pointer">Où trouver mon fichier .ics ?</summary><ul style="margin:8px 0 0;padding-left:18px;display:grid;gap:4px"><li><strong>Google Agenda</strong> (sur ordinateur) : Paramètres › Importer et exporter › Exporter. Décompresse le .zip et importe le fichier de ton agenda.</li><li><strong>Emploi du temps de fac</strong> : cherche « Exporter », « iCal » ou « Synchroniser » dans ton ENT.</li><li><strong>Outlook</strong> : enregistre ton calendrier au format .ics.</li></ul><p class="muted" style="margin-top:6px">La connexion directe à Google Agenda arrive en V2. En attendant, ajoute tes rendez-vous ponctuels directement dans Ma semaine : clic sur un espace libre de la grille.</p></details></div>
+  ${colorsCard()}
   ${alertsCard()}
   ${installCard(true)}
   <div class="card"><h2>Sauvegarde et synchro</h2>${driveCard()}<p class="small muted">Sans Drive : exporte ta sauvegarde ici et restaure-la sur ton autre appareil.</p>
@@ -1548,10 +1549,15 @@ function pastCard(){
 const EV_HUES=['#4F5BD5','#0E9384','#D9467A','#B7791F','#9B51E0','#2F80ED','#5F8D1E'];
 const MONTHS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const hnorm=t=>String(t||'').replace(/^\s*\[[^\]]*\]\s*/,'').trim().toLowerCase();
-function evHue(title){
+const hgroup=t=>{const n=hnorm(t);if(/^(férié|ferie|jour férié)/.test(n))return '~ferie';const g=n.split(/\s+[·\-–—|:]\s+|\s*[:|·]\s*/)[0].trim();return g||n;};
+function tagHex(name){if(!name||!state.tags)return null;const n=String(name).trim().toLowerCase();const t=state.tags.find(x=>x.name.trim().toLowerCase()===n);return t?t.hex:null;}
+function evHue(title,id){
+  if(id){const ev=state.events.find(x=>x.id===id);if(ev&&ev.tag){const h=tagHex(ev.tag);if(h)return h;}}
+  const g=hgroup(title);{const h=tagHex(g);if(h)return h;}
+  if(g==='~ferie')return '#8A8F98';
   const sig=state.events.length+':'+state.events.reduce((a,e)=>a+String(e.title||'').length,0);
-  if(ui._hk!==sig){ui._hm=[...new Set(state.events.map(e=>hnorm(e.title)))].sort();ui._hk=sig;}
-  const i=ui._hm.indexOf(hnorm(title));return EV_HUES[(i<0?0:i)%EV_HUES.length];
+  if(ui._hk!==sig){ui._hm=[...new Set(state.events.map(e=>hgroup(e.title)).filter(x=>x!=='~ferie'))].sort();ui._hk=sig;}
+  const i=ui._hm.indexOf(g);return EV_HUES[(i<0?0:i)%EV_HUES.length];
 }
 const isMobileCal=()=>{try{return window.matchMedia('(max-width: 720px)').matches;}catch(e){return false;}};
 function calSwitch(){
@@ -1569,8 +1575,8 @@ function itemsOn(key){
   return out.sort((a,b)=>(a.k==='allday'?0:1)-(b.k==='allday'?0:1)||String(a.s||'').localeCompare(String(b.s||'')));
 }
 function chip(it,compact){
-  if(it.k==='allday')return `<button class="mchip ad ${it.busy?'busy':''}" style="--h:${evHue(it.title)}" data-act="evedit" data-id="${it.id}" title="${esc(it.title)}${it.busy?' · journée indisponible':''}">${esc(it.title)}</button>`;
-  if(it.k==='event')return `<button class="mchip ev" style="--h:${evHue(it.title)}" data-act="evedit" data-id="${it.id}" title="${esc(it.title)} · ${it.s}–${it.e}"><i></i>${compact?'':`<span class="mono">${it.s}</span> `}${esc(it.title)}</button>`;
+  if(it.k==='allday')return `<button class="mchip ad ${it.busy?'busy':''}" style="--h:${evHue(it.title,it.id)}" data-act="evedit" data-id="${it.id}" title="${esc(it.title)}${it.busy?' · journée indisponible':''}">${esc(it.title)}</button>`;
+  if(it.k==='event')return `<button class="mchip ev" style="--h:${evHue(it.title,it.id)}" data-act="evedit" data-id="${it.id}" title="${esc(it.title)} · ${it.s}–${it.e}"><i></i>${compact?'':`<span class="mono">${it.s}</span> `}${esc(it.title)}</button>`;
   return `<button class="mchip sl ${it.status}${it.outcome==='done'?' tenu':''}" data-act="slotedit" data-id="${it.id}" title="${esc(it.title)} · ${it.s}–${it.e}"><i></i>${compact?'':`<span class="mono">${it.s}</span> `}${esc(it.title)}</button>`;
 }
 function allDayRow(days){
@@ -1592,7 +1598,7 @@ function vMois(){
     const busy=it.some(i=>i.k==='allday'&&i.busy);
     return `<div class="mcell ${out?'out':''} ${k===today?'today':''} ${k===sel&&mob?'sel':''} ${busy?'busy':''}" data-mday="${k}">
       <button class="mnum" data-act="dayOpen" data-d="${k}" aria-label="Voir la semaine du ${d.getDate()} ${MONTHS[d.getMonth()]}">${d.getDate()}</button>
-      <div class="mitems">${mob?it.slice(0,max).map(i=>`<span class="dot ${i.k}" style="--h:${i.k==='slot'?'var(--accent)':evHue(i.title)}"></span>`).join(''):it.slice(0,max).map(i=>chip(i,false)).join('')}${it.length>max?`<span class="more">+${it.length-max}${mob?'':' autre'+(it.length-max>1?'s':'')}</span>`:''}</div></div>`;
+      <div class="mitems">${mob?it.slice(0,max).map(i=>`<span class="dot ${i.k}" style="--h:${i.k==='slot'?'var(--accent)':evHue(i.title,i.id)}"></span>`).join(''):it.slice(0,max).map(i=>chip(i,false)).join('')}${it.length>max?`<span class="more">+${it.length-max}${mob?'':' autre'+(it.length-max>1?'s':'')}</span>`:''}</div></div>`;
   }).join('');
   const selItems=itemsOn(sel);
   const panel=mob?`<div class="card daypanel"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${DN[dayIdx(pdate(sel))]} ${pdate(sel).getDate()} ${MONTHS[pdate(sel).getMonth()]}</h3><button class="btn sm primary" data-act="evnewOn" data-d="${sel}">+ Ajouter</button></div>
@@ -1613,7 +1619,7 @@ function planRow(i){
   const act=i.k==='slot'?'slotedit':'evedit';
   const time=i.k==='allday'?'Journée':`<b>${i.s}</b><i>–${i.e}</i>`;
   const tag=i.k==='slot'?(i.status==='proposed'?'Créneau proposé':'Créneau'):i.k==='allday'?(i.busy?'Indisponible':'Journée entière'):'';
-  return `<button class="prow" data-act="${act}" data-id="${i.id}"><span class="mono t">${time}</span><span class="dot ${i.k} ${i.status||''}" style="--h:${i.k==='slot'?'var(--accent)':evHue(i.title)}"></span><span class="ti">${esc(i.title)}</span>${tag?`<span class="pill">${tag}</span>`:''}</button>`;
+  return `<button class="prow" data-act="${act}" data-id="${i.id}"><span class="mono t">${time}</span><span class="dot ${i.k} ${i.status||''}" style="--h:${i.k==='slot'?'var(--accent)':evHue(i.title,i.id)}"></span><span class="ti">${esc(i.title)}</span>${tag?`<span class="pill">${tag}</span>`:''}</button>`;
 }
 function vPlanning(){
   const now=new Date(),start=new Date(now.getFullYear(),now.getMonth(),now.getDate()),n=ui.plDays||45;
@@ -1648,6 +1654,10 @@ function openEvent(ev,pre){
     <label class="f tm-only">Début<input type="time" id="e_start" value="${d.start||'09:00'}"></label><label class="f tm-only">Fin<input type="time" id="e_end" value="${d.end||'10:00'}"></label>
     <label class="f ad-only">Jusqu'au (inclus)<input type="date" id="e_until" value="${d.until||d.date}"></label></div>
   <label class="check ad-only"><input type="checkbox" id="e_busy" ${ev&&ev.busy?'checked':''}>Journée indisponible : aucun créneau proposé (vacances, stage, salon…)</label>
+  <div class="fields tm-only"><label class="f">Trajet aller<select id="e_tb">${travelOpts(ev?ev.tb:0)}</select></label><label class="f">Trajet retour<select id="e_ta">${travelOpts(ev?ev.ta:0)}</select></label></div>
+  <label class="f">Note<textarea id="e_note" rows="3" placeholder="Adresse, digicode, salle, infos utiles…">${ev&&ev.note?esc(ev.note):''}</textarea></label>
+  ${ev&&ev.note?mapsLink(ev.note):''}
+  ${tagPicker(ev)}
   ${isNew?`<div class="fields"><label class="f">Répéter<select id="e_freq"><option value="none">Ne pas répéter</option><option value="w1">Chaque semaine</option><option value="w2">Toutes les 2 semaines</option><option value="m">Chaque mois</option></select></label><label class="f">Jusqu'au<input type="date" id="e_rend" value="${rend}"></label></div>`:''}
   ${n>1?`<label class="check"><input type="checkbox" id="e_all">Appliquer à toute la série (${n} événements)</label>`:''}
   ${!isNew&&ev.src==='ics'?'<p class="small muted">Événement importé de ton agenda : tes modifications restent dans Gestionnary.</p>':''}
@@ -1670,7 +1680,8 @@ function saveEventForm(){
   let obj;
   if(ad){let until=document.getElementById('e_until').value||date;if(until<date)until=date;obj={allDay:true,start:date,end:until,busy:document.getElementById('e_busy').checked};}
   else{const s=document.getElementById('e_start').value,en=document.getElementById('e_end').value;if(!s||!en){toast('Indique le début et la fin.');return;}if(toMin(en)<=toMin(s)){toast('La fin doit être après le début.');return;}obj=Object.assign({allDay:false,busy:false},evAt(date,s,en));}
-  const clean=e=>{if(!e.allDay){delete e.allDay;delete e.busy;}return e;};
+  const extra=evExtra(ad);
+  const clean=e=>{if(!e.allDay){delete e.allDay;delete e.busy;}Object.assign(e,extra);['tb','ta','note','tag'].forEach(k=>{if(!e[k])delete e[k];});return e;};
   if(ui.evEdit){
     const ev=state.events.find(x=>x.id===ui.evEdit);if(!ev)return;const all=document.getElementById('e_all');
     if(all&&all.checked&&ev.series){state.events.forEach(x=>{if(x.series!==ev.series)return;x.title=title;
@@ -1801,6 +1812,77 @@ Object.assign(A,{
       if(p==='granted'){notify('Alertes activées','Gestionnary te préviendra 10 minutes avant tes créneaux, tant qu\'il est ouvert.');}else toast('Notifications refusées.');}
     catch(e){toast('Impossible d\'activer les notifications ici.');render();}
   },
+});
+
+/* ---------- V1.4 : étiquettes de couleur, trajet et note sur un événement ---------- */
+const TAG_COLORS=['#D9467A','#C0392B','#E8590C','#B7791F','#5F8D1E','#17805A','#0E9384','#2F80ED','#4F5BD5','#9B51E0','#6D4C41','#8A8F98'];
+(function(){const st=document.createElement('style');st.textContent=`
+.tagpick{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+label.tg{position:relative;display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border:1px solid var(--line);border-radius:999px;font-size:14px;cursor:pointer;background:var(--bg)}
+label.tg input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+label.tg i{width:12px;height:12px;border-radius:50%;background:var(--h);flex:none}
+label.tg:has(input:checked){border-color:var(--ink);box-shadow:0 0 0 1px var(--ink);font-weight:600}
+.sws{display:flex;flex-wrap:wrap;gap:7px}
+.sws button,.sws label{width:28px;height:28px;border-radius:50%;border:2px solid transparent;background:var(--c);padding:0;cursor:pointer;position:relative;flex:none}
+.sws label input{position:absolute;opacity:0;width:1px;height:1px}
+.sws button.on,.sws label:has(input:checked){border-color:var(--ink);box-shadow:inset 0 0 0 2px #fff}
+.tagrow{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:12px 0;border-top:1px solid var(--line)}
+.tagrow:first-of-type{border-top:0}
+.tagrow .nm{display:flex;align-items:center;gap:8px;font-weight:600;min-width:0}
+.tagrow .nm i{width:14px;height:14px;border-radius:50%;background:var(--h);flex:none}
+.tagrow .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tagrow .nm .auto{font-weight:400;font-size:12px;color:var(--muted)}
+.tagnew{margin-top:6px}
+.tagnew summary{cursor:pointer;font-size:14px;color:var(--muted)}
+.maplink{display:inline-block;margin:-4px 0 8px;font-size:14px}
+.bg.commute.trip{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--muted) 18%,transparent) 0 5px,transparent 5px 10px);background-size:auto;border-radius:6px;font-size:10.5px;color:var(--muted);display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap}
+textarea#e_note{width:100%;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;resize:vertical;background:var(--bg);color:var(--ink);box-sizing:border-box}
+`;document.head.appendChild(st);})();
+function travelOpts(v){v=Number(v)||0;return [0,5,10,15,20,30,45,60,75,90,120].map(m=>`<option value="${m}" ${m===v?'selected':''}>${m?(m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+(m%60):'')):'Aucun'}</option>`).join('');}
+function mapsLink(note){const line=String(note||'').split('\n').map(x=>x.trim()).find(x=>x.length>3);if(!line)return '';const q=encodeURIComponent(line);
+  const url=isIOS()?'https://maps.apple.com/?q='+q:'https://www.google.com/maps/search/?api=1&query='+q;
+  return `<a class="maplink" href="${url}" target="_blank" rel="noopener">📍 Ouvrir « ${esc(line.slice(0,40))}${line.length>40?'…':''} » dans ${isIOS()?'Plans':'Maps'}</a>`;}
+function groupLabel(title){const t=String(title||'').replace(/^\s*\[[^\]]*\]\s*/,'').trim();const g=t.split(/\s+[·\-–—|:]\s+|\s*[:|·]\s*/)[0].trim();return g||t;}
+function tagPicker(ev){
+  const cur=ev&&ev.tag?ev.tag:'';const tags=state.tags||[];
+  const autoHex=ev?evHue(ev.title):EV_HUES[0];
+  const opts=[`<label class="tg" style="--h:${autoHex}"><input type="radio" name="e_tag" value="" ${cur?'':'checked'}><i></i>Auto</label>`]
+    .concat(tags.map(t=>`<label class="tg" style="--h:${t.hex}"><input type="radio" name="e_tag" value="${esc(t.name)}" ${cur.toLowerCase()===t.name.toLowerCase()?'checked':''}><i></i>${esc(t.name)}</label>`));
+  const used=new Set(tags.map(t=>t.hex));const def=TAG_COLORS.find(c=>!used.has(c))||TAG_COLORS[0];
+  return `<div class="f">Couleur<div class="tagpick">${opts.join('')}</div>
+  <details class="tagnew"><summary>＋ Nouvelle couleur (ex. « RDV client », « Sport »)</summary>
+  <label class="f" style="margin-top:8px">Nom<input type="text" id="e_newtag" placeholder="RDV client"></label>
+  <div class="sws">${TAG_COLORS.map(c=>`<label style="--c:${c}" aria-label="Couleur ${c}"><input type="radio" name="e_newhex" value="${c}" ${c===def?'checked':''}></label>`).join('')}</div></details>
+  <p class="small muted" style="margin:6px 0 0">« Auto » : même couleur pour tout ce qui commence pareil (ESGCI · …). Règle tes couleurs dans Réglages › Mes couleurs.</p></div>`;
+}
+function upsertTag(name,hex){name=String(name||'').trim().slice(0,40);if(!name)return null;state.tags=state.tags||[];const t=state.tags.find(x=>x.name.toLowerCase()===name.toLowerCase());if(t){if(hex)t.hex=hex;return t.name;}state.tags.push({name,hex:hex||TAG_COLORS[state.tags.length%TAG_COLORS.length]});return name;}
+function evExtra(ad){
+  const g=id=>document.getElementById(id);const o={};
+  if(!ad){o.tb=Number(g('e_tb')&&g('e_tb').value)||0;o.ta=Number(g('e_ta')&&g('e_ta').value)||0;}else{o.tb=0;o.ta=0;}
+  o.note=(g('e_note')?g('e_note').value:'').trim().slice(0,1000);
+  const nn=g('e_newtag')?g('e_newtag').value.trim():'';
+  if(nn){const h=document.querySelector('input[name=e_newhex]:checked');o.tag=upsertTag(nn,h?h.value:null);}
+  else{const r=document.querySelector('input[name=e_tag]:checked');o.tag=r?r.value:'';}
+  return o;
+}
+function colorsCard(){
+  const tags=state.tags||[];const cnt={},lab={};
+  for(const e of state.events){if(e.tag)continue;const g=hgroup(e.title);if(g==='~ferie')continue;cnt[g]=(cnt[g]||0)+1;if(!lab[g])lab[g]=groupLabel(e.title);}
+  const tagNames=new Set(tags.map(t=>t.name.toLowerCase()));
+  const groups=Object.keys(cnt).filter(g=>!tagNames.has(g)).sort((a,b)=>cnt[b]-cnt[a]);
+  const row=(name,hex,isTag,n)=>`<div class="tagrow"><div class="nm" style="--h:${hex}"><i></i><span>${esc(name)}</span>${isTag?'':`<span class="auto">auto${n?' · '+n:''}</span>`}${isTag?`<button class="btn sm ghost" data-act="tagDel" data-n="${esc(name)}" style="margin-left:auto">Retirer</button>`:''}</div><div class="sws">${TAG_COLORS.map(c=>`<button type="button" style="--c:${c}" class="${isTag&&c===hex?'on':''}" data-act="tagColor" data-n="${esc(name)}" data-c="${c}" aria-label="Mettre ${esc(name)} en ${c}"></button>`).join('')}</div></div>`;
+  const top=groups.slice(0,10),rest=groups.slice(10);
+  return `<div class="card" id="colors"><h2>Mes couleurs</h2>
+  <p class="small muted">Choisis une couleur pour un type de rendez-vous : tout ce qui commence par ce nom la prend (ex. « ESGCI » colore tous les « ESGCI · … »). Dans un événement, tu peux aussi choisir sa couleur à la main.</p>
+  ${tags.map(t=>row(t.name,t.hex,true)).join('')}
+  ${top.map(g=>row(lab[g],evHue(lab[g]),false,cnt[g])).join('')}
+  ${rest.length?`<details><summary class="small muted">${rest.length} autre${rest.length>1?'s':''}</summary>${rest.map(g=>row(lab[g],evHue(lab[g]),false,cnt[g])).join('')}</details>`:''}
+  <div class="row" style="margin-top:10px"><input type="text" id="t_name" placeholder="Nouvelle couleur : RDV client, Sport…" style="flex:1;min-width:0"><button class="btn" data-act="tagAdd">Ajouter</button></div></div>`;
+}
+Object.assign(A,{
+  tagColor:el=>{upsertTag(el.dataset.n,el.dataset.c);ui._hk=null;save();render();},
+  tagDel:el=>{const n=String(el.dataset.n).toLowerCase();state.tags=(state.tags||[]).filter(t=>t.name.toLowerCase()!==n);state.events.forEach(e=>{if(e.tag&&e.tag.toLowerCase()===n)delete e.tag;});ui._hk=null;save();render();toast('Couleur retirée : retour en automatique');},
+  tagAdd:()=>{const i=document.getElementById('t_name');const v=i&&i.value.trim();if(!v){toast('Donne un nom à ta couleur.');return;}const used=new Set((state.tags||[]).map(t=>t.hex));upsertTag(v,TAG_COLORS.find(c=>!used.has(c))||TAG_COLORS[0]);save();render();toast('Couleur ajoutée : choisis sa teinte');}
 });
 
 /* ---------- Démarrage ---------- */
