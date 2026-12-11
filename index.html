@@ -445,7 +445,7 @@ a.prow{text-decoration:none}
   input,select,textarea{font-size:16px}
 }
 
-/* V1.5.2 iPhone */
+/* V1.6 iPhone */
 input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-height:42px;display:block;line-height:1.3;text-align:left;font-family:inherit;color:var(--ink)}
 input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0}
 .f{min-width:0}
@@ -630,7 +630,7 @@ function dayBlocks(date){
   const anchors=items.filter(x=>x.k==='event'||(x.k==='life'&&x.kind==='job'));
   if(anchors.length&&Number(S.commute)>0){const f=Math.min(...anchors.map(x=>x.s)),l=Math.max(...anchors.map(x=>x.e)),c=Number(S.commute);items.push({k:'commute',s:Math.max(0,f-c),e:f,label:'Trajet'});items.push({k:'commute',s:l,e:Math.min(1440,l+c),label:'Trajet'});}
   const key=ymd(date);
-  for(const sl2 of state.slots){if(sl2.start.slice(0,10)===key){const t=state.tasks.find(x=>x.id===sl2.taskId);items.push({k:'slot',status:sl2.status,s:toMin(sl2.start.slice(11)),e:toMin(sl2.end.slice(11))||1440,label:t?t.title:'Tâche supprimée',id:sl2.id,outcome:sl2.outcome});}}
+  for(const sl2 of state.slots){if(sl2.start.slice(0,10)===key){const t=state.tasks.find(x=>x.id===sl2.taskId);const sib=state.slots.filter(x=>x.taskId===sl2.taskId).sort((a,b)=>a.start.localeCompare(b.start));const part=sib.length>1?` (${sib.indexOf(sl2)+1}/${sib.length})`:'';items.push({k:'slot',status:sl2.status,s:toMin(sl2.start.slice(11)),e:toMin(sl2.end.slice(11))||1440,label:(t?t.title:'Tâche supprimée')+part,id:sl2.id,outcome:sl2.outcome});}}
   return items;
 }
 function freeFor(date,now){
@@ -664,14 +664,14 @@ function propose(){
     for(let i=0;i<7&&need>0;i++){
       const di=info[i];if(!di)continue;
       if(t.deadline&&di.key>t.deadline)break;
-      const want=Math.min(need,maxB);
+      const whole=!!t.whole,want=whole?need:Math.min(need,maxB),capOk=whole&&need>(Number(S.maxPerDay)||3)*60?Infinity:di.cap;
       for(const iv of di.free){
-        const len=Math.min(iv[1]-iv[0],di.cap);
+        const len=Math.min(iv[1]-iv[0],capOk);
         const take=Math.min(want,len);
-        if(take>0&&take>=Math.min(minS,want)){
+        if(whole?take>=want:(take>0&&take>=Math.min(minS,want))){
           const s=iv[0],e=s+take;
           state.slots.push({id:uid(),taskId:t.id,start:di.key+'T'+hm(s),end:di.key+'T'+(e>=1440?'23:59':hm(e)),status:'proposed'});
-          iv[0]=Math.ceil((e+buf)/5)*5;di.cap-=take;need-=take;placed++;break;
+          iv[0]=Math.ceil((e+buf)/5)*5;di.cap=Math.max(0,di.cap-take);need-=take;placed++;break;
         }
       }
     }
@@ -780,7 +780,7 @@ function render(){
   applySeason();renderShell();
   const app=document.getElementById('app');
   const f={accueil:vAccueil,semaine:vSemaine,poser:vPoser,prioriser:vPrioriser,planifier:vPlanifier,proteger:vProteger,progresser:vProgresser,reglages:vReglages}[ui.view]||vSemaine;
-  app.innerHTML=f()+`<p class="foot">Gestionnary V1.5.2 · tes données restent dans ce navigateur${drive.meta.linked&&driveAvailable()?' et dans ton Google Drive':''}${storageOK?'':' (stockage indisponible : pense à exporter ta sauvegarde)'} · méthode fondée sur des travaux publiés, cités dans chaque section${inViewer?'':' · <a href="confidentialite.html" style="color:inherit">Confidentialité</a>'}.</p>`;
+  app.innerHTML=f()+`<p class="foot">Gestionnary V1.6 · tes données restent dans ce navigateur${drive.meta.linked&&driveAvailable()?' et dans ton Google Drive':''}${storageOK?'':' (stockage indisponible : pense à exporter ta sauvegarde)'} · méthode fondée sur des travaux publiés, cités dans chaque section${inViewer?'':' · <a href="confidentialite.html" style="color:inherit">Confidentialité</a>'}.</p>`;
 }
 const why=(t)=>`<p class="why"><b>Pourquoi</b><span>${t}</span></p>`;
 function demoBanner(){return state.demo?`<div class="banner"><p><strong>Semaine d'exemple.</strong> Tout ce que tu vois appartient à Camille, une étudiante fictive qui lance sa marque de tote bags. Explore, puis pars de ta propre semaine.</p><button class="btn primary" data-act="start">Commencer avec mes données</button></div>`:'';}
@@ -1101,8 +1101,8 @@ function openTask(t,prefill){
   document.getElementById('modalroot').innerHTML=`<div class="scrim" data-act="closeModal"><form class="modal" role="dialog" aria-modal="true" aria-labelledby="mt" data-form="task">
   <h2 id="mt">${isNew?'Nouvelle tâche':'Modifier la tâche'}</h2>
   <label class="f">Intitulé<input type="text" id="t_title" value="${esc(t.title)}" required placeholder="Un verbe d'action : appeler, écrire, envoyer…"></label>
-  <div class="fields"><label class="f">Durée estimée (min)<input type="number" id="t_est" min="5" max="1200" step="5" value="${t.est}"><span class="h">Gestionnary ajoute ${effMargin()} % de marge</span></label><label class="f">Échéance<input type="date" id="t_deadline" value="${t.deadline||''}"></label><label class="f">Jalon<select id="t_ms"><option value="">Aucun</option>${ms.map(m=>`<option value="${m.id}" ${t.milestone===m.id?'selected':''}>${esc(m.title)}</option>`).join('')}</select></label><label class="f">Statut<select id="t_status"><option value="todo" ${t.status==='todo'?'selected':''}>À faire</option><option value="doing" ${t.status==='doing'?'selected':''}>En cours</option><option value="done" ${t.status==='done'?'selected':''}>Fait</option></select></label></div>
-  <div class="row" style="gap:18px"><label class="check"><input type="checkbox" id="t_u" ${t.urgent?'checked':''}>Urgent</label><label class="check"><input type="checkbox" id="t_i" ${t.important?'checked':''}>Important</label><label class="check"><input type="checkbox" id="t_nn" ${t.nonneg?'checked':''}>Non négociable</label></div>
+  <div class="fields"><label class="f fdur">Durée estimée${durPicker(t.est)}<span class="h" id="t_prev">${durPreview(t.est)}</span></label><label class="f">Échéance<input type="date" id="t_deadline" value="${t.deadline||''}"></label><label class="f">Jalon<select id="t_ms"><option value="">Aucun</option>${ms.map(m=>`<option value="${m.id}" ${t.milestone===m.id?'selected':''}>${esc(m.title)}</option>`).join('')}</select></label><label class="f">Statut<select id="t_status"><option value="todo" ${t.status==='todo'?'selected':''}>À faire</option><option value="doing" ${t.status==='doing'?'selected':''}>En cours</option><option value="done" ${t.status==='done'?'selected':''}>Fait</option></select></label></div>
+  <div class="row" style="gap:18px"><label class="check"><input type="checkbox" id="t_u" ${t.urgent?'checked':''}>Urgent</label><label class="check"><input type="checkbox" id="t_i" ${t.important?'checked':''}>Important</label><label class="check"><input type="checkbox" id="t_nn" ${t.nonneg?'checked':''}>Non négociable</label><label class="check"><input type="checkbox" id="t_whole" ${t.whole?'checked':''}>D'une traite (sans découper)</label></div>
   <footer>${isNew?'':'<button type="button" class="btn ghost danger" data-act="taskDel">Supprimer</button>'}<button type="button" class="btn" data-act="closeModal">Annuler</button><button type="submit" class="btn primary">Enregistrer</button></footer></form></div>`;
   setTimeout(()=>{const i=document.getElementById('t_title');if(i)i.focus();},20);
 }
@@ -1253,7 +1253,7 @@ document.addEventListener('submit',e=>{
     if(status==='doing'&&t.status!=='doing'&&state.tasks.filter(x=>x.status==='doing'&&x.id!==t.id).length>=3){toast('Déjà 3 tâches en cours : termine ou repose-en une d\'abord.');return;}
     const nn=document.getElementById('t_nn').checked;
     if(nn&&!t.nonneg&&state.tasks.filter(x=>x.nonneg&&x.status!=='done'&&x.id!==t.id).length>=3){toast('Déjà 3 non négociables : retires-en une avant.');return;}
-    const becameDone=status==='done'&&t.status!=='done';if(becameDone)t.doneAt=Date.now();Object.assign(t,{title,est:Math.max(5,Number(document.getElementById('t_est').value)||60),deadline:document.getElementById('t_deadline').value||null,milestone:document.getElementById('t_ms').value||null,status,urgent:document.getElementById('t_u').checked,important:document.getElementById('t_i').checked,nonneg:nn});
+    const becameDone=status==='done'&&t.status!=='done';if(becameDone)t.doneAt=Date.now();Object.assign(t,{title,est:Math.max(5,durRead()||60),whole:!!(document.getElementById('t_whole')&&document.getElementById('t_whole').checked),deadline:document.getElementById('t_deadline').value||null,milestone:document.getElementById('t_ms').value||null,status,urgent:document.getElementById('t_u').checked,important:document.getElementById('t_i').checked,nonneg:nn});
     if(ui.editing.isNew)state.tasks.push(t);
     if(ui.fromInbox){state.inbox=state.inbox.filter(i=>i.id!==ui.fromInbox);ui.fromInbox=null;}
     closeModal();save();render();if(becameDone){celebrate();askActual(t);}else toast('Tâche enregistrée');}
@@ -1815,7 +1815,7 @@ Object.assign(A,{
   },
 });
 
-/* ---------- V1.5.2 : étiquettes de couleur, trajet et note sur un événement ---------- */
+/* ---------- V1.6 : étiquettes de couleur, trajet et note sur un événement ---------- */
 const TAG_COLORS=['#D9467A','#C0392B','#E8590C','#B7791F','#5F8D1E','#17805A','#0E9384','#2F80ED','#4F5BD5','#9B51E0','#6D4C41','#8A8F98'];
 (function(){const st=document.createElement('style');st.textContent=`
 .tagpick{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
@@ -1886,7 +1886,7 @@ Object.assign(A,{
   tagAdd:()=>{const i=document.getElementById('t_name');const v=i&&i.value.trim();if(!v){toast('Donne un nom à ta couleur.');return;}const used=new Set((state.tags||[]).map(t=>t.hex));upsertTag(v,TAG_COLORS.find(c=>!used.has(c))||TAG_COLORS[0]);save();render();toast('Couleur ajoutée : choisis sa teinte');}
 });
 
-/* ---------- V1.5.2 : mini-calendrier « Aller à une date » ---------- */
+/* ---------- V1.6 : mini-calendrier « Aller à une date » ---------- */
 (function(){const st=document.createElement('style');st.textContent=`
 .weeknav .lbl.jumpable{cursor:pointer;border-radius:999px;padding:6px 10px;border:1px solid var(--line);background:var(--surface);white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .weeknav .lbl.jumpable:hover{border-color:var(--ink)}
@@ -1941,7 +1941,7 @@ function jumpPost(){
     [heads[idx],col].forEach(x=>{if(x){x.classList.remove('jumpflash');void x.offsetWidth;x.classList.add('jumpflash');}});}
 }
 
-/* ---------- V1.5.2 : rappels sur ordinateur et Android, barre du bas stable ---------- */
+/* ---------- V1.6 : rappels sur ordinateur et Android, barre du bas stable ---------- */
 (function(){const st=document.createElement('style');st.textContent=`
 html,body{overflow-x:clip;touch-action:manipulation}
 .bnav{-webkit-transform:translate3d(0,0,0);transform:translate3d(0,0,0);will-change:transform;-webkit-backface-visibility:hidden;backface-visibility:hidden}
@@ -1975,6 +1975,15 @@ Object.assign(A,{
   exportics:el=>{if(isIOS()){_exportics0(el);return;}openAndroidExport();},
   icsAnyway:el=>{closeModal();_exportics0(el);setTimeout(()=>toast('Fichier téléchargé : ouvre-le pour l\'ajouter à ton calendrier.'),400);}
 });
+
+/* ---------- V1.6 : durée en heures, tâches d'une traite ---------- */
+(function(){const st=document.createElement('style');st.textContent=`.fdur{grid-column:1/-1}.durpick{display:flex;gap:8px}.durpick select{flex:1;min-width:0}`;document.head.appendChild(st);})();
+function durPicker(est){est=Math.max(5,Number(est)||60);const h=Math.floor(est/60),m=est%60;const mins=[0,15,30,45];if(!mins.includes(m))mins.push(m);mins.sort((a,b)=>a-b);
+  return `<div class="durpick"><select id="t_dh" aria-label="Heures">${[...Array(13)].map((_,i)=>`<option value="${i}" ${i===h?'selected':''}>${i} h</option>`).join('')}</select><select id="t_dm" aria-label="Minutes">${mins.map(x=>`<option value="${x}" ${x===m?'selected':''}>${String(x).padStart(2,'0')} min</option>`).join('')}</select></div>`;}
+function durRead(){const h=document.getElementById('t_dh'),m=document.getElementById('t_dm');if(!h||!m)return 0;return Number(h.value)*60+Number(m.value);}
+function durPreview(est){est=Math.max(5,Number(est)||60);const tot=Math.ceil(est*(1+effMargin()/100)),mb=Number(state.settings.maxBlock)||90;
+  return `Avec la marge (+${effMargin()} %) : ${dur(tot)} réservées.${tot>mb?` Découpée en créneaux de ${dur(mb)} max, sauf si tu coches « D'une traite ».`:''}`;}
+document.addEventListener('change',e=>{if(e.target&&(e.target.id==='t_dh'||e.target.id==='t_dm')){const p=document.getElementById('t_prev');if(p)p.textContent=durPreview(durRead()||5);}});
 
 /* ---------- Démarrage ---------- */
 function seedValidate(){const lim=ymd(addDays(new Date(),1));state.slots.forEach(s=>{if(s.status==='proposed'&&s.start.slice(0,10)<=lim)s.status='validated';});}
