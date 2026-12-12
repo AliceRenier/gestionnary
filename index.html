@@ -445,7 +445,7 @@ a.prow{text-decoration:none}
   input,select,textarea{font-size:16px}
 }
 
-/* V1.6 iPhone */
+/* V1.7.1 iPhone */
 input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-height:42px;display:block;line-height:1.3;text-align:left;font-family:inherit;color:var(--ink)}
 input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0}
 .f{min-width:0}
@@ -528,7 +528,7 @@ function makeDemo(){
   st.degraded={on:false,lostDays:[]};
   return st;
 }
-function normalize(s){const b=blank();const o=Object.assign(b,s||{});o.settings=Object.assign(defSettings(),(s&&s.settings)||{});['events','inbox','tasks','milestones','slots','fiches','voyants','premortem','carnet'].forEach(k=>{if(!Array.isArray(o[k]))o[k]=[];});if(!o.profile||typeof o.profile!=='object')o.profile={name:'',project:'',pitch:''};if(!o.degraded||typeof o.degraded!=='object')o.degraded={on:false,lostDays:[]};if(!Array.isArray(o.degraded.lostDays))o.degraded.lostDays=[];if(!Array.isArray(o.tags))o.tags=[];return o;}
+function normalize(s){const b=blank();const o=Object.assign(b,s||{});o.settings=Object.assign(defSettings(),(s&&s.settings)||{});['events','inbox','tasks','milestones','slots','fiches','voyants','premortem','carnet'].forEach(k=>{if(!Array.isArray(o[k]))o[k]=[];});if(!o.profile||typeof o.profile!=='object')o.profile={name:'',project:'',pitch:''};if(!o.degraded||typeof o.degraded!=='object')o.degraded={on:false,lostDays:[]};if(!Array.isArray(o.degraded.lostDays))o.degraded.lostDays=[];if(!Array.isArray(o.tags))o.tags=[];o.tasks.forEach(t=>{if(t&&t.nonneg&&!t.important)t.important=true;});return o;}
 let state=null;let storageOK=true;
 try{const raw=localStorage.getItem(KEY);state=raw?normalize(JSON.parse(raw)):null;}catch(e){storageOK=false;}
 const firstRun=!state;
@@ -641,7 +641,7 @@ function freeFor(date,now){
   {const k=ymd(date);if(state.events.some(ev=>ev.allDay&&ev.busy&&ev.start<=k&&ev.end>=k))busy.push([0,1440]);}
   return complement(busy,0,1440).map(([s,e])=>[Math.ceil(s/5)*5,e]).filter(([s,e])=>e-s>=Math.min(Number(S.minSlot)||30,30));
 }
-const rank=t=>t.important&&t.urgent?1:t.important?2:t.urgent?3:4;
+const rank=t=>{const i=t.important||t.nonneg;return i&&t.urgent?1:i?2:t.urgent?3:4;};
 const QN={1:'Faire maintenant',2:'Planifier',3:'Expédier',4:'Supprimer'};
 const QC={1:'var(--q1)',2:'var(--q2)',3:'var(--q3)',4:'var(--q4)'};
 const slotMin=s=>(plocal(s.end)-plocal(s.start))/60000;
@@ -780,7 +780,7 @@ function render(){
   applySeason();renderShell();
   const app=document.getElementById('app');
   const f={accueil:vAccueil,semaine:vSemaine,poser:vPoser,prioriser:vPrioriser,planifier:vPlanifier,proteger:vProteger,progresser:vProgresser,reglages:vReglages}[ui.view]||vSemaine;
-  app.innerHTML=f()+`<p class="foot">Gestionnary V1.6 · tes données restent dans ce navigateur${drive.meta.linked&&driveAvailable()?' et dans ton Google Drive':''}${storageOK?'':' (stockage indisponible : pense à exporter ta sauvegarde)'} · méthode fondée sur des travaux publiés, cités dans chaque section${inViewer?'':' · <a href="confidentialite.html" style="color:inherit">Confidentialité</a>'}.</p>`;
+  app.innerHTML=f()+`<p class="foot">Gestionnary V1.7.1 · tes données restent dans ce navigateur${drive.meta.linked&&driveAvailable()?' et dans ton Google Drive':''}${storageOK?'':' (stockage indisponible : pense à exporter ta sauvegarde)'} · méthode fondée sur des travaux publiés, cités dans chaque section${inViewer?'':' · <a href="confidentialite.html" style="color:inherit">Confidentialité</a>'}.</p>`;
 }
 const why=(t)=>`<p class="why"><b>Pourquoi</b><span>${t}</span></p>`;
 function demoBanner(){return state.demo?`<div class="banner"><p><strong>Semaine d'exemple.</strong> Tout ce que tu vois appartient à Camille, une étudiante fictive qui lance sa marque de tote bags. Explore, puis pars de ta propre semaine.</p><button class="btn primary" data-act="start">Commencer avec mes données</button></div>`:'';}
@@ -959,11 +959,11 @@ function vPrioriser(){
   const ms=state.milestones.map(m=>{const lt=state.tasks.filter(t=>t.milestone===m.id),dn=lt.filter(t=>t.status==='done').length;const late=!m.done&&m.date&&m.date<ymd(new Date());
     return `<div class="li" style="flex-wrap:wrap"><label class="check" style="flex:1;min-width:200px"><input type="checkbox" data-act="msdone" data-id="${m.id}" ${m.done?'checked':''}><span><strong>${esc(m.title)}</strong><br><span class="small muted">Mesure : ${esc(m.measure||'à préciser')} · ${dn}/${lt.length} tâche${lt.length>1?'s':''} faite${dn>1?'s':''}</span></span></label><span class="mono small ${late?'stline crit':''}">${m.date?fdate(pdate(m.date)):'sans date'}${late?' · en retard':''}</span><button class="ico" data-act="msdel" data-id="${m.id}" aria-label="Supprimer le jalon">✕</button></div>`;}).join('');
   return `<section class="view">${demoBanner()}
-  <div class="head"><div class="titles"><h1><span class="hl">2 · Prioriser</span></h1><p class="lead">Classe chaque tâche : urgente (U), importante (I), les deux ou aucune. Le projet avance dans la case verte, celle qu'on oublie toujours.</p></div><button class="btn primary" data-act="newtask">Ajouter une tâche</button></div>
+  <div class="head"><div class="titles"><h1><span class="hl">2 · Prioriser</span></h1><p class="lead">Classe chaque tâche : urgente (U), importante (I), les deux ou aucune. Le projet avance dans la case verte, celle qu'on oublie toujours.</p></div><div class="listbtns"><button class="btn primary" data-act="newtask">Ajouter une tâche</button><button class="btn" data-act="listImport">Coller une liste</button><button class="btn ghost" data-act="listExport">Copier ma liste</button></div></div>
   <div class="matrix">
     <div></div><div class="axis">Urgent</div><div class="axis">Pas urgent</div>
-    <div class="axis v">Important</div>${quad(1,'urgent + important')}${quad(2,'important, pas urgent')}
-    <div class="axis v">Pas important</div>${quad(3,'urgent, pas important')}${quad(4,'ni l\'un ni l\'autre')}
+    <div class="axis v">Important</div>${quad(1,'urgent et important')}${quad(2,'important, pas urgent')}
+    <div class="axis v">Pas important</div>${quad(3,'urgent, pas important')}${quad(4,'pas urgent, pas important')}
   </div>
   ${why('Face à deux tâches, on choisit spontanément celle qui expire bientôt, même quand l\'autre rapporte plus : c\'est le « mere urgency effect » (Zhu, Yang & Hsee, 2018). La matrice d\'Eisenhower, popularisée par Covey (1989), oblige à regarder d\'abord la case « planifier ».')}
   <div class="card"><div class="head" style="align-items:center"><h2>Jalons du projet</h2><span class="small muted">Des étapes courtes, de 2 à 6 semaines</span></div>
@@ -1076,8 +1076,8 @@ function vReglages(){
   <label class="f">Couleur d'accent<select data-set="season"><option value="auto" ${S.season==='auto'?'selected':''}>Selon la saison (${SEASONS[seasonOf(new Date())].name.toLowerCase()})</option>${Object.entries(SEASONS).map(([k,v])=>`<option value="${k}" ${S.season===k?'selected':''}>${v.name}</option>`).join('')}</select></label></div>
   <div class="card"><h2>Tes engagements fixes</h2><p class="small muted">Job, sport, temps libre à protéger : ce qui revient chaque semaine.</p>${rec||'<p class="empty">Aucun pour l\'instant.</p>'}<button class="btn" data-act="recAdd" style="justify-self:start">Ajouter un engagement</button></div>
   <div class="card"><h2>Ton agenda</h2><p class="small muted">Importe un fichier .ics : ton emploi du temps de fac (ENT, Hyperplanning, ADE), Google Agenda, Outlook ou Apple. ${nIcs?`<strong>${nIcs} événements importés.</strong>`:''}</p>
-  <label class="f">Fichier(s) .ics<input type="file" id="icsfile" accept=".ics,text/calendar" multiple></label>
-  <label class="f">Ou colle le contenu du fichier<textarea id="icstext" rows="3" placeholder="BEGIN:VCALENDAR…"></textarea></label>
+  <label class="f">Fichier(s) .ics<input type="file" id="icsfile" multiple><span class="h">Choisis le fichier : l'import se fait tout seul.</span></label>
+  <label class="f">Ou colle le contenu du fichier, ou son lien<textarea id="icstext" rows="3" placeholder="BEGIN:VCALENDAR… ou https://…"></textarea></label>
   <div class="row"><button class="btn primary" data-act="icsImport">Importer</button>${nIcs?'<button class="btn ghost danger" data-act="icsClear">Effacer l\'agenda importé</button>':''}</div>
   <details class="small"><summary class="muted" style="cursor:pointer">Où trouver mon fichier .ics ?</summary><ul style="margin:8px 0 0;padding-left:18px;display:grid;gap:4px"><li><strong>Google Agenda</strong> (sur ordinateur) : Paramètres › Importer et exporter › Exporter. Décompresse le .zip et importe le fichier de ton agenda.</li><li><strong>Emploi du temps de fac</strong> : cherche « Exporter », « iCal » ou « Synchroniser » dans ton ENT.</li><li><strong>Outlook</strong> : enregistre ton calendrier au format .ics.</li></ul><p class="muted" style="margin-top:6px">La connexion directe à Google Agenda arrive en V2. En attendant, ajoute tes rendez-vous ponctuels directement dans Ma semaine : clic sur un espace libre de la grille.</p></details></div>
   ${colorsCard()}
@@ -1085,7 +1085,7 @@ function vReglages(){
   ${installCard(true)}
   <div class="card"><h2>Sauvegarde et synchro</h2>${driveCard()}<p class="small muted">Sans Drive : exporte ta sauvegarde ici et restaure-la sur ton autre appareil.</p>
   <div class="row"><button class="btn primary" data-act="bkExport">Exporter ma sauvegarde</button><button class="btn" data-act="bkCopy">Copier ma sauvegarde</button></div>
-  <label class="f">Importer une sauvegarde (.json)<input type="file" id="bkfile" accept=".json,application/json"></label>
+  <label class="f">Importer une sauvegarde (.json)<input type="file" id="bkfile"></label>
   <label class="f">Ou colle une sauvegarde copiée<textarea id="bktext" rows="2" placeholder='{"version":1,…}'></textarea></label>
   <div class="row"><button class="btn" data-act="bkImport">Restaurer</button></div></div>
   <div class="card"><h2>Repartir de zéro</h2><p class="small muted">Efface toutes les données de ce navigateur. Exporte ta sauvegarde avant si tu veux la garder.</p>
@@ -1253,7 +1253,7 @@ document.addEventListener('submit',e=>{
     if(status==='doing'&&t.status!=='doing'&&state.tasks.filter(x=>x.status==='doing'&&x.id!==t.id).length>=3){toast('Déjà 3 tâches en cours : termine ou repose-en une d\'abord.');return;}
     const nn=document.getElementById('t_nn').checked;
     if(nn&&!t.nonneg&&state.tasks.filter(x=>x.nonneg&&x.status!=='done'&&x.id!==t.id).length>=3){toast('Déjà 3 non négociables : retires-en une avant.');return;}
-    const becameDone=status==='done'&&t.status!=='done';if(becameDone)t.doneAt=Date.now();Object.assign(t,{title,est:Math.max(5,durRead()||60),whole:!!(document.getElementById('t_whole')&&document.getElementById('t_whole').checked),deadline:document.getElementById('t_deadline').value||null,milestone:document.getElementById('t_ms').value||null,status,urgent:document.getElementById('t_u').checked,important:document.getElementById('t_i').checked,nonneg:nn});
+    const becameDone=status==='done'&&t.status!=='done';if(becameDone)t.doneAt=Date.now();Object.assign(t,{title,est:Math.max(5,durRead()||60),whole:!!(document.getElementById('t_whole')&&document.getElementById('t_whole').checked),deadline:document.getElementById('t_deadline').value||null,milestone:document.getElementById('t_ms').value||null,status,urgent:document.getElementById('t_u').checked,important:document.getElementById('t_i').checked||nn,nonneg:nn});
     if(ui.editing.isNew)state.tasks.push(t);
     if(ui.fromInbox){state.inbox=state.inbox.filter(i=>i.id!==ui.fromInbox);ui.fromInbox=null;}
     closeModal();save();render();if(becameDone){celebrate();askActual(t);}else toast('Tâche enregistrée');}
@@ -1815,7 +1815,7 @@ Object.assign(A,{
   },
 });
 
-/* ---------- V1.6 : étiquettes de couleur, trajet et note sur un événement ---------- */
+/* ---------- V1.7.1 : étiquettes de couleur, trajet et note sur un événement ---------- */
 const TAG_COLORS=['#D9467A','#C0392B','#E8590C','#B7791F','#5F8D1E','#17805A','#0E9384','#2F80ED','#4F5BD5','#9B51E0','#6D4C41','#8A8F98'];
 (function(){const st=document.createElement('style');st.textContent=`
 .tagpick{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
@@ -1886,7 +1886,7 @@ Object.assign(A,{
   tagAdd:()=>{const i=document.getElementById('t_name');const v=i&&i.value.trim();if(!v){toast('Donne un nom à ta couleur.');return;}const used=new Set((state.tags||[]).map(t=>t.hex));upsertTag(v,TAG_COLORS.find(c=>!used.has(c))||TAG_COLORS[0]);save();render();toast('Couleur ajoutée : choisis sa teinte');}
 });
 
-/* ---------- V1.6 : mini-calendrier « Aller à une date » ---------- */
+/* ---------- V1.7.1 : mini-calendrier « Aller à une date » ---------- */
 (function(){const st=document.createElement('style');st.textContent=`
 .weeknav .lbl.jumpable{cursor:pointer;border-radius:999px;padding:6px 10px;border:1px solid var(--line);background:var(--surface);white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .weeknav .lbl.jumpable:hover{border-color:var(--ink)}
@@ -1941,7 +1941,7 @@ function jumpPost(){
     [heads[idx],col].forEach(x=>{if(x){x.classList.remove('jumpflash');void x.offsetWidth;x.classList.add('jumpflash');}});}
 }
 
-/* ---------- V1.6 : rappels sur ordinateur et Android, barre du bas stable ---------- */
+/* ---------- V1.7.1 : rappels sur ordinateur et Android, barre du bas stable ---------- */
 (function(){const st=document.createElement('style');st.textContent=`
 html,body{overflow-x:clip;touch-action:manipulation}
 .bnav{-webkit-transform:translate3d(0,0,0);transform:translate3d(0,0,0);will-change:transform;-webkit-backface-visibility:hidden;backface-visibility:hidden}
@@ -1976,7 +1976,7 @@ Object.assign(A,{
   icsAnyway:el=>{closeModal();_exportics0(el);setTimeout(()=>toast('Fichier téléchargé : ouvre-le pour l\'ajouter à ton calendrier.'),400);}
 });
 
-/* ---------- V1.6 : durée en heures, tâches d'une traite ---------- */
+/* ---------- V1.7.1 : durée en heures, tâches d'une traite ---------- */
 (function(){const st=document.createElement('style');st.textContent=`.fdur{grid-column:1/-1}.durpick{display:flex;gap:8px}.durpick select{flex:1;min-width:0}`;document.head.appendChild(st);})();
 function durPicker(est){est=Math.max(5,Number(est)||60);const h=Math.floor(est/60),m=est%60;const mins=[0,15,30,45];if(!mins.includes(m))mins.push(m);mins.sort((a,b)=>a-b);
   return `<div class="durpick"><select id="t_dh" aria-label="Heures">${[...Array(13)].map((_,i)=>`<option value="${i}" ${i===h?'selected':''}>${i} h</option>`).join('')}</select><select id="t_dm" aria-label="Minutes">${mins.map(x=>`<option value="${x}" ${x===m?'selected':''}>${String(x).padStart(2,'0')} min</option>`).join('')}</select></div>`;}
@@ -1984,6 +1984,77 @@ function durRead(){const h=document.getElementById('t_dh'),m=document.getElement
 function durPreview(est){est=Math.max(5,Number(est)||60);const tot=Math.ceil(est*(1+effMargin()/100)),mb=Number(state.settings.maxBlock)||90;
   return `Avec la marge (+${effMargin()} %) : ${dur(tot)} réservées.${tot>mb?` Découpée en créneaux de ${dur(mb)} max, sauf si tu coches « D'une traite ».`:''}`;}
 document.addEventListener('change',e=>{if(e.target&&(e.target.id==='t_dh'||e.target.id==='t_dm')){const p=document.getElementById('t_prev');if(p)p.textContent=durPreview(durRead()||5);}});
+
+/* ---------- V1.7.1 : listes de tâches (coller / copier), non négociable = important ---------- */
+(function(){const st=document.createElement('style');st.textContent=`.listbtns{display:flex;flex-wrap:wrap;gap:8px}#l_text{width:100%;min-height:180px;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);box-sizing:border-box}.lprev{max-height:180px;overflow:auto;margin:8px 0;padding:0;list-style:none;display:grid;gap:4px}.lprev li{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:6px 10px;border-radius:8px;background:var(--surface-2)}.lprev li span:last-child{color:var(--muted);white-space:nowrap}`;document.head.appendChild(st);})();
+function parseTaskLine(raw){
+  let t=String(raw).replace(/\t/g,' ').trim();if(/:\s*$/.test(t))return null;
+  t=t.replace(/^(\s*([-*•·–—>]|\[[ xX]?\]|☐|☑|✓|✔|\d{1,3}[.)]|[a-zA-Z][.)](?=\s)))+\s*/,'').trim();
+  if(!t)return null;let est=null;
+  const pats=[[/(\d{1,2})\s*h\s*(\d{1,2})(?:\s*(?:min|mn|m))?\b/i,m=>+m[1]*60+ +m[2]],[/(\d{1,2})[.,](\d{1,2})\s*h(?:eures?)?\b/i,m=>Math.round(parseFloat(m[1]+'.'+m[2])*60)],[/(\d{1,2})\s*(?:h|heures?)\b/i,m=>+m[1]*60],[/(\d{1,3})\s*(?:min|minutes?|mn)\b/i,m=>+m[1]]];
+  for(const [re,f] of pats){const m=t.match(re);if(m){const v=f(m);if(v>480)continue;est=v;t=(t.slice(0,m.index)+t.slice(m.index+m[0].length));break;}}
+  t=t.replace(/\(\s*\)/g,'').replace(/\s*[-–—:,;|(]\s*$/,'').replace(/^\s*[-–—:,;|)]\s*/,'').replace(/\s{2,}/g,' ').trim();
+  if(!t)return null;return {title:t.slice(0,140),est:est&&est>=5?Math.min(est,720):null};
+}
+function parseTaskList(text){return String(text||'').split(/\r?\n/).map(parseTaskLine).filter(Boolean).slice(0,100);}
+function openListImport(){
+  document.getElementById('modalroot').innerHTML=`<div class="scrim" data-act="closeModal"><form class="modal" data-form="listimp" role="dialog" aria-modal="true" aria-labelledby="mli"><h2 id="mli">Coller une liste de tâches</h2>
+  <p class="small muted">Une tâche par ligne : depuis tes notes, un mail, une IA… Les puces et numéros sont retirés. Ajoute une durée si tu veux : « Faire le logo 2h », « Appeler la banque 30 min ». Sans durée : 1 h.</p>
+  <textarea id="l_text" placeholder="- Faire le logo 2h&#10;- Appeler la banque 30 min&#10;- Écrire le pitch 1h30"></textarea>
+  <ul class="lprev" id="l_prev"></ul>
+  <div class="fields"><label class="check"><input type="checkbox" id="l_u">Urgentes</label><label class="check"><input type="checkbox" id="l_i" checked>Importantes</label></div>
+  <p class="small muted" style="margin:4px 0 0">Tu pourras ensuite reclasser chaque tâche avec U et I.</p>
+  <footer><button type="button" class="btn" data-act="closeModal">Annuler</button><button class="btn primary" type="submit" id="l_go">Créer les tâches</button></footer></form></div>`;
+  setTimeout(()=>{const t=document.getElementById('l_text');if(t)t.focus();},40);
+}
+function listPreview(){const ta=document.getElementById('l_text'),ul=document.getElementById('l_prev'),go=document.getElementById('l_go');if(!ta||!ul)return;const L=parseTaskList(ta.value);
+  ul.innerHTML=L.slice(0,30).map(x=>`<li><span>${esc(x.title)}</span><span>${x.est?dur(x.est):'1 h'}</span></li>`).join('')+(L.length>30?`<li><span>… et ${L.length-30} autres</span><span></span></li>`:'');
+  if(go)go.textContent=L.length?`Créer ${L.length} tâche${L.length>1?'s':''}`:'Créer les tâches';}
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='l_text')listPreview();});
+document.addEventListener('submit',e=>{const f=e.target;if(!f||f.dataset.form!=='listimp')return;e.preventDefault();e.stopImmediatePropagation();
+  const L=parseTaskList(document.getElementById('l_text').value);if(!L.length){toast('Colle au moins une ligne.');return;}
+  const u=document.getElementById('l_u').checked,im=document.getElementById('l_i').checked;const now=Date.now();
+  L.forEach((x,k)=>state.tasks.push({id:uid(),title:x.title,est:x.est||60,urgent:u,important:im,status:'todo',milestone:null,nonneg:false,deadline:null,created:now+k}));
+  closeModal();save();render();toast(`${L.length} tâche${L.length>1?'s':''} ajoutée${L.length>1?'s':''}`);},true);
+function exportTaskList(){
+  const open=state.tasks.filter(t=>t.status!=='done');
+  const txt=[1,2,3,4].map(n=>{const l=open.filter(t=>rank(t)===n);return l.length?`${QN[n]} (${QSUB[n]})\n`+l.map(t=>`- ${t.title} · ${dur(t.est)}${t.deadline?' · avant le '+fdate(pdate(t.deadline)):''}${t.nonneg?' · non négociable':''}`).join('\n'):'';}).filter(Boolean).join('\n\n');
+  if(!txt){toast('Aucune tâche à copier.');return;}
+  showText('Ma liste de tâches',txt,'Copie-la dans tes notes, un mail ou un message.');
+}
+const QSUB={1:'urgent et important',2:'important, pas urgent',3:'urgent, pas important',4:'pas urgent, pas important'};
+function inboxPaste(e){const id=e.target&&e.target.id;if(id!=='inboxinput'&&id!=='c_in')return;const tx=(e.clipboardData||window.clipboardData).getData('text');if(!tx||!/\r?\n/.test(tx.trim()))return;
+  const L=parseTaskList(tx).map(x=>x.title+(x.est?' ('+dur(x.est)+')':''));if(L.length<2)return;e.preventDefault();
+  L.reverse().forEach(v=>state.inbox.unshift({id:uid(),text:v}));save();if(id==='c_in')closeModal();render();toast(`${L.length} idées ajoutées au Vide-tête`);}
+document.addEventListener('paste',inboxPaste,true);
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='t_nn'&&e.target.checked){const i=document.getElementById('t_i');if(i)i.checked=true;}if(e.target&&e.target.id==='t_i'&&!e.target.checked){const n=document.getElementById('t_nn');if(n)n.checked=false;}});
+Object.assign(A,{listImport:()=>openListImport(),listExport:()=>exportTaskList()});
+
+/* ---------- V1.7.1 : import agenda par lien, fichier sur iPhone ---------- */
+const _icsImport0=A.icsImport;
+function icsLinkHelp(url){
+  const https=url.replace(/^webcal:\/\//i,'https://');
+  document.getElementById('modalroot').innerHTML=`<div class="scrim" data-act="closeModal"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mlink"><h2 id="mlink">Ce lien ne peut pas être lu directement</h2>
+  <p class="small">Pour protéger ton agenda, ton navigateur interdit à une appli de lire un lien d'un autre site. Il faut passer par le fichier, en 3 gestes :</p>
+  <ol class="small" style="padding-left:20px;display:grid;gap:6px">
+   <li>Touche <b>Ouvrir le lien</b> ci-dessous : le fichier .ics se télécharge.${isIOS()?' Sur iPhone, si Calendrier propose de l\'ajouter, refuse : touche plutôt l\'icône de téléchargement de Safari, puis le fichier, puis Partager › <b>Enregistrer dans Fichiers</b>.':''}</li>
+   <li>Reviens dans Gestionnary, Réglages › Ton agenda.</li>
+   <li>Touche <b>Choisir un fichier</b> et prends le fichier téléchargé${isIOS()?' (dossier Téléchargements de l\'app Fichiers)':''}. L'import se fait tout seul.</li></ol>
+  <p class="small muted">Autre option : ouvre le fichier sur un ordinateur, copie tout son texte (il commence par BEGIN:VCALENDAR) et colle-le ici.</p>
+  <footer><button type="button" class="btn" data-act="closeModal">Fermer</button><a class="btn primary" style="text-decoration:none" href="${esc(https)}" target="_blank" rel="noopener">Ouvrir le lien</a></footer></div></div>`;
+}
+A.icsImport=async()=>{
+  const ta=document.getElementById('icstext');const v=ta?ta.value.trim():'';
+  const fi=document.getElementById('icsfile');const hasFile=fi&&fi.files&&fi.files.length;
+  if(v&&/^(https?|webcal):\/\/\S+$/i.test(v)&&!hasFile){
+    const url=v.replace(/^webcal:\/\//i,'https://');let txt='';
+    try{const r=await fetch(url,{mode:'cors',cache:'no-store'});if(r.ok)txt=await r.text();}catch(e){}
+    if(/BEGIN:VCALENDAR/i.test(txt)){ta.value=txt;return _icsImport0();}
+    icsLinkHelp(v);return;
+  }
+  return _icsImport0();
+};
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='icsfile'&&e.target.files&&e.target.files.length){A.icsImport();}});
 
 /* ---------- Démarrage ---------- */
 function seedValidate(){const lim=ymd(addDays(new Date(),1));state.slots.forEach(s=>{if(s.status==='proposed'&&s.start.slice(0,10)<=lim)s.status='validated';});}
