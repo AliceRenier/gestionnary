@@ -445,7 +445,7 @@ a.prow{text-decoration:none}
   input,select,textarea{font-size:16px}
 }
 
-/* V1.7.2 iPhone */
+/* V1.7.3 iPhone */
 input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-height:42px;display:block;line-height:1.3;text-align:left;font-family:inherit;color:var(--ink)}
 input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0}
 .f{min-width:0}
@@ -780,7 +780,7 @@ function render(){
   applySeason();renderShell();
   const app=document.getElementById('app');
   const f={accueil:vAccueil,semaine:vSemaine,poser:vPoser,prioriser:vPrioriser,planifier:vPlanifier,proteger:vProteger,progresser:vProgresser,reglages:vReglages}[ui.view]||vSemaine;
-  app.innerHTML=f()+`<p class="foot">Gestionnary V1.7.2 · tes données restent dans ce navigateur${drive.meta.linked&&driveAvailable()?' et dans ton Google Drive':''}${storageOK?'':' (stockage indisponible : pense à exporter ta sauvegarde)'} · méthode fondée sur des travaux publiés, cités dans chaque section${inViewer?'':' · <a href="confidentialite.html" style="color:inherit">Confidentialité</a>'}.</p>`;
+  app.innerHTML=f()+`<p class="foot">Gestionnary V1.7.3 · tes données restent dans ce navigateur${drive.meta.linked&&driveAvailable()?' et dans ton Google Drive':''}${storageOK?'':' (stockage indisponible : pense à exporter ta sauvegarde)'} · méthode fondée sur des travaux publiés, cités dans chaque section${inViewer?'':' · <a href="confidentialite.html" style="color:inherit">Confidentialité</a>'}.</p>`;
 }
 const why=(t)=>`<p class="why"><b>Pourquoi</b><span>${t}</span></p>`;
 function demoBanner(){return state.demo?`<div class="banner"><p><strong>Semaine d'exemple.</strong> Tout ce que tu vois appartient à Camille, une étudiante fictive qui lance sa marque de tote bags. Explore, puis pars de ta propre semaine.</p><button class="btn primary" data-act="start">Commencer avec mes données</button></div>`:'';}
@@ -1204,12 +1204,12 @@ const A={
   icsImport:async()=>{
     const fi=document.getElementById('icsfile'),ta=document.getElementById('icstext');let texts=[];
     const probs=[];
-    if(fi&&fi.files&&fi.files.length){for(const f of fi.files){let tx='';try{tx=await f.text();}catch(e){tx='';}
+    if(fi&&fi.files&&fi.files.length){for(const f of fi.files){let tx='';try{tx=await readAnyText(f);}catch(e){tx='';}tx=icsClean(tx);
       if(!tx||!tx.trim()){probs.push(`« ${f.name} » est vide ou n'est pas encore téléchargé sur ce téléphone. Dans l'app Fichiers, ouvre-le une fois (s'il a un petit nuage, touche-le pour le télécharger), puis réessaie.`);continue;}
       if(/^%PDF/.test(tx)){probs.push(`« ${f.name} » est un PDF, pas un fichier agenda. Donne ce PDF à une IA en lui demandant un fichier .ics, puis importe le .ics.`);continue;}
-      if(!/BEGIN:VCALENDAR/i.test(tx)){probs.push(`« ${f.name} » n'est pas un fichier agenda (.ics). Il doit commencer par BEGIN:VCALENDAR.`);continue;}
+      if(!/BEGIN:VCALENDAR/i.test(tx)){probs.push(`« ${f.name} » ne contient pas d'agenda. Il commence par : « ${tx.trim().slice(0,70).replace(/\s+/g,' ')}… ». Un fichier agenda contient des lignes BEGIN:VEVENT. Le plus simple : demande à l'IA « le contenu du fichier .ics en texte », copie-le et colle-le dans la case juste en dessous.`);continue;}
       texts.push(tx);}}
-    if(ta&&ta.value.trim()){if(/BEGIN:VCALENDAR/i.test(ta.value))texts.push(ta.value);else probs.push('Le texte collé n\'est pas le contenu d\'un fichier .ics : il doit commencer par BEGIN:VCALENDAR.');}
+    if(ta&&ta.value.trim()){const cv=icsClean(ta.value);if(/BEGIN:VCALENDAR/i.test(cv))texts.push(cv);else probs.push('Le texte collé n\'est pas le contenu d\'un fichier .ics : il doit commencer par BEGIN:VCALENDAR.');}
     if(!texts.length&&!probs.length){toast('Choisis un fichier .ics ou colle son contenu.');return;}
     let added=0,allDay=0,found=0,dup=0;const seen=new Set(state.events.filter(e=>e.key).map(e=>e.key));
     for(const tx of texts){const r=expandICS(tx);allDay+=r.skippedAllDay;found+=r.events.length;for(const e of r.events){if(seen.has(e.key)){dup++;continue;}seen.add(e.key);state.events.push(e);added++;}}
@@ -1825,7 +1825,7 @@ Object.assign(A,{
   },
 });
 
-/* ---------- V1.7.2 : étiquettes de couleur, trajet et note sur un événement ---------- */
+/* ---------- V1.7.3 : étiquettes de couleur, trajet et note sur un événement ---------- */
 const TAG_COLORS=['#D9467A','#C0392B','#E8590C','#B7791F','#5F8D1E','#17805A','#0E9384','#2F80ED','#4F5BD5','#9B51E0','#6D4C41','#8A8F98'];
 (function(){const st=document.createElement('style');st.textContent=`
 .tagpick{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
@@ -1896,7 +1896,7 @@ Object.assign(A,{
   tagAdd:()=>{const i=document.getElementById('t_name');const v=i&&i.value.trim();if(!v){toast('Donne un nom à ta couleur.');return;}const used=new Set((state.tags||[]).map(t=>t.hex));upsertTag(v,TAG_COLORS.find(c=>!used.has(c))||TAG_COLORS[0]);save();render();toast('Couleur ajoutée : choisis sa teinte');}
 });
 
-/* ---------- V1.7.2 : mini-calendrier « Aller à une date » ---------- */
+/* ---------- V1.7.3 : mini-calendrier « Aller à une date » ---------- */
 (function(){const st=document.createElement('style');st.textContent=`
 .weeknav .lbl.jumpable{cursor:pointer;border-radius:999px;padding:6px 10px;border:1px solid var(--line);background:var(--surface);white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .weeknav .lbl.jumpable:hover{border-color:var(--ink)}
@@ -1951,7 +1951,7 @@ function jumpPost(){
     [heads[idx],col].forEach(x=>{if(x){x.classList.remove('jumpflash');void x.offsetWidth;x.classList.add('jumpflash');}});}
 }
 
-/* ---------- V1.7.2 : rappels sur ordinateur et Android, barre du bas stable ---------- */
+/* ---------- V1.7.3 : rappels sur ordinateur et Android, barre du bas stable ---------- */
 (function(){const st=document.createElement('style');st.textContent=`
 html,body{overflow-x:clip;touch-action:manipulation}
 .bnav{-webkit-transform:translate3d(0,0,0);transform:translate3d(0,0,0);will-change:transform;-webkit-backface-visibility:hidden;backface-visibility:hidden}
@@ -1986,7 +1986,7 @@ Object.assign(A,{
   icsAnyway:el=>{closeModal();_exportics0(el);setTimeout(()=>toast('Fichier téléchargé : ouvre-le pour l\'ajouter à ton calendrier.'),400);}
 });
 
-/* ---------- V1.7.2 : durée en heures, tâches d'une traite ---------- */
+/* ---------- V1.7.3 : durée en heures, tâches d'une traite ---------- */
 (function(){const st=document.createElement('style');st.textContent=`.fdur{grid-column:1/-1}.durpick{display:flex;gap:8px}.durpick select{flex:1;min-width:0}`;document.head.appendChild(st);})();
 function durPicker(est){est=Math.max(5,Number(est)||60);const h=Math.floor(est/60),m=est%60;const mins=[0,15,30,45];if(!mins.includes(m))mins.push(m);mins.sort((a,b)=>a-b);
   return `<div class="durpick"><select id="t_dh" aria-label="Heures">${[...Array(13)].map((_,i)=>`<option value="${i}" ${i===h?'selected':''}>${i} h</option>`).join('')}</select><select id="t_dm" aria-label="Minutes">${mins.map(x=>`<option value="${x}" ${x===m?'selected':''}>${String(x).padStart(2,'0')} min</option>`).join('')}</select></div>`;}
@@ -1995,7 +1995,7 @@ function durPreview(est){est=Math.max(5,Number(est)||60);const tot=Math.ceil(est
   return `Avec la marge (+${effMargin()} %) : ${dur(tot)} réservées.${tot>mb?` Découpée en créneaux de ${dur(mb)} max, sauf si tu coches « D'une traite ».`:''}`;}
 document.addEventListener('change',e=>{if(e.target&&(e.target.id==='t_dh'||e.target.id==='t_dm')){const p=document.getElementById('t_prev');if(p)p.textContent=durPreview(durRead()||5);}});
 
-/* ---------- V1.7.2 : listes de tâches (coller / copier), non négociable = important ---------- */
+/* ---------- V1.7.3 : listes de tâches (coller / copier), non négociable = important ---------- */
 (function(){const st=document.createElement('style');st.textContent=`.listbtns{display:flex;flex-wrap:wrap;gap:8px}#l_text{width:100%;min-height:180px;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);box-sizing:border-box}.lprev{max-height:180px;overflow:auto;margin:8px 0;padding:0;list-style:none;display:grid;gap:4px}.lprev li{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:6px 10px;border-radius:8px;background:var(--surface-2)}.lprev li span:last-child{color:var(--muted);white-space:nowrap}`;document.head.appendChild(st);})();
 function parseTaskLine(raw){
   let t=String(raw).replace(/\t/g,' ').trim();if(/:\s*$/.test(t))return null;
@@ -2040,7 +2040,7 @@ document.addEventListener('paste',inboxPaste,true);
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='t_nn'&&e.target.checked){const i=document.getElementById('t_i');if(i)i.checked=true;}if(e.target&&e.target.id==='t_i'&&!e.target.checked){const n=document.getElementById('t_nn');if(n)n.checked=false;}});
 Object.assign(A,{listImport:()=>openListImport(),listExport:()=>exportTaskList()});
 
-/* ---------- V1.7.2 : import agenda par lien, fichier sur iPhone ---------- */
+/* ---------- V1.7.3 : import agenda par lien, fichier sur iPhone ---------- */
 const _icsImport0=A.icsImport;
 function icsLinkHelp(url){
   const https=url.replace(/^webcal:\/\//i,'https://');
@@ -2067,6 +2067,13 @@ A.icsImport=async()=>{
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='icsfile'&&e.target.files&&e.target.files.length){A.icsImport();}});
 
 function infoModal(title,paras){document.getElementById('modalroot').innerHTML=`<div class="scrim" data-act="closeModal"><div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="minfo"><h2 id="minfo">${esc(title)}</h2>${paras.map(p=>`<p class="small">${esc(p)}</p>`).join('')}<footer><button class="btn primary" data-act="closeModal">OK</button></footer></div></div>`;}
+async function readAnyText(f){const buf=new Uint8Array(await f.arrayBuffer());if(!buf.length)return '';
+  let enc='utf-8';if(buf[0]===0xFF&&buf[1]===0xFE)enc='utf-16le';else if(buf[0]===0xFE&&buf[1]===0xFF)enc='utf-16be';else{let z=0;for(let i=0;i<Math.min(buf.length,400);i++)if(buf[i]===0)z++;if(z>40)enc=buf[0]===0?'utf-16be':'utf-16le';}
+  let t=new TextDecoder(enc).decode(buf);if(enc==='utf-8'&&/�/.test(t.slice(0,2000))){try{t=new TextDecoder('windows-1252').decode(buf);}catch(e){}}return t;}
+function icsClean(t){t=String(t||'').replace(/^﻿/,'').replace(/\u0000/g,'').replace(/```[a-zA-Z]*\s*/g,'');
+  if(!/BEGIN:VCALENDAR/i.test(t)&&/BEGIN:VEVENT/i.test(t)){const a=t.search(/BEGIN:VEVENT/i),b=t.toUpperCase().lastIndexOf('END:VEVENT');t='BEGIN:VCALENDAR\nVERSION:2.0\n'+t.slice(a,b+10)+'\nEND:VCALENDAR';}
+  else if(/BEGIN:VCALENDAR/i.test(t)){const a=t.search(/BEGIN:VCALENDAR/i),b=t.toUpperCase().lastIndexOf('END:VCALENDAR');t=t.slice(a,b>a?b+13:undefined);}
+  return t.split(/\r\n|\r|\n/).map(l=>l.replace(/^\s+(?=[A-Z-]+[;:])/,'')).join('\n');}
 /* ---------- Démarrage ---------- */
 function seedValidate(){const lim=ymd(addDays(new Date(),1));state.slots.forEach(s=>{if(s.status==='proposed'&&s.start.slice(0,10)<=lim)s.status='validated';});}
 if(firstRun){propose();seedValidate();save();}
